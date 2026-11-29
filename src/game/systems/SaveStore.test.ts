@@ -120,4 +120,35 @@ describe("SaveStore", () => {
     expect(await store.loadGame(2)).toBeNull();
     expect((await store.listSaves()).saves.every((s) => s === null)).toBe(true);
   });
+
+  describe("saveOnExit (tab closed or backgrounded)", () => {
+    it("writes the device copy synchronously before the server has ever answered", () => {
+      const storage = fakeStorage();
+      const f = fakeFetch(() => new Promise<Resp>(() => {})); // the page dies before the server answers
+      const store = createSaveStore({ fetch: f.fn, storage, now: NOW });
+      store.saveOnExit(1, stats());
+      expect(storage.map.has(`${LOCAL_SAVE_PREFIX}1`)).toBe(true);
+      expect(f.calls[0]?.url).toBe("/api/save");
+    });
+
+    it("skips the server once it has said 401 (signed out)", async () => {
+      const storage = fakeStorage();
+      const f = fakeFetch(() => resp(401, {}));
+      const store = createSaveStore({ fetch: f.fn, storage, now: NOW });
+      await store.saveGame(1, stats());
+      store.saveOnExit(2, stats());
+      expect(f.calls.length).toBe(1);
+      expect(storage.map.has(`${LOCAL_SAVE_PREFIX}2`)).toBe(true);
+    });
+
+    it("leaves the device alone once the server accepts saves (signed in)", async () => {
+      const storage = fakeStorage();
+      const f = fakeFetch(() => resp(200, { ok: true }));
+      const store = createSaveStore({ fetch: f.fn, storage, now: NOW });
+      await store.saveGame(1, stats());
+      store.saveOnExit(1, stats());
+      expect(f.calls.length).toBe(2);
+      expect(storage.map.size).toBe(0);
+    });
+  });
 });

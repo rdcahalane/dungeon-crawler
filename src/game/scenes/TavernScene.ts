@@ -1,7 +1,8 @@
 import * as Phaser from "phaser";
 import { TILE_SIZE, TILE, TAVERN_W, TAVERN_H } from "../constants";
 import { Player, CharCreationData, PlayerStats } from "../entities/Player";
-import { saveGame } from "../systems/SaveStore";
+import { saveGame, saveOnExit } from "../systems/SaveStore";
+import { onPageHide } from "../systems/pageHide";
 import {
   Quest, generateQuestBoard, applyQuestReward, getActiveSpecialRoomTags,
   RARITY_COLORS, RARITY_LABELS,
@@ -89,6 +90,8 @@ export class TavernScene extends Phaser.Scene {
 
   // UI elements
   private questPanel?: Phaser.GameObjects.Container;
+  private questBackdrop?: Phaser.GameObjects.Rectangle;
+  private questPage = 0;
   private interactPrompt!: Phaser.GameObjects.BitmapText;
   private promptBg!: Phaser.GameObjects.Rectangle;
   /** Tonight's shelf, built on the first visit to the counter so buying runs it down. */
@@ -152,7 +155,10 @@ export class TavernScene extends Phaser.Scene {
       this.scene.launch("HUDScene");
     }
     this.emitHUD();
+    // Closing Safari or switching apps in the tavern must not lose the character (a new one was never saved before the portal).
+    const offPageHide = onPageHide(() => { if (this.playerStats && !this._enteringDungeon) saveOnExit(this.saveSlot, this.playerStats); });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      offPageHide();
       uiState.externalModal = false;
       if (this.onTap) this.input.off("pointerdown", this.onTap);
       this.onTap = undefined;
@@ -162,6 +168,8 @@ export class TavernScene extends Phaser.Scene {
 	    // Claim rewards for completed quests
 	    this.claimCompletedQuests();
     this.showRunSummary();
+    // Save on arrival: a brand-new character exists from here, not only once it steps through the portal.
+    this.autoSave(this.playerStats).catch(() => {});
 	  }
 
 	  private claimCompletedQuests() {
@@ -686,7 +694,7 @@ export class TavernScene extends Phaser.Scene {
 
   // -- Quest Board ------------------------------------------------------------
 
-  private openQuestBoard() {
+  private openQuestBoard(startPage = 0) {
     this.closeAllPanels();
     const W = this.scale.width;
     const H = this.scale.height;
@@ -707,26 +715,64 @@ export class TavernScene extends Phaser.Scene {
     s.questBoardGeneratedAt = board.generatedAt;
     _boardQuests = board.quests;
 
-    // Narrow and a little low so the HUD's corner panels (drawn over the tavern) stay clear of it.
-    const panelW = 600;
+    // The HUD scene draws over this one: its character and tavern panels cover the top ~105px, the belt and
+    // the pack/book/map buttons the bottom ~65px. So the board lives in the band between them and pages
+    // through the quests three at a time, instead of growing past the screen (which hid CLOSE under the
+    // tavern panel and pushed the last quests off a phone screen).
+    const perPage = 3;
+    const pages = Math.max(1, Math.ceil(_boardQuests.length / perPage));
+    const page = Math.min(Math.max(0, startPage), pages - 1);
+    this.questPage = page;
+    const shown = _boardQuests.slice(page * perPage, page * perPage + perPage);
+    const panelW = 560;
     const cardH = 108;
     const gap = 6;
-    const panelH = 92 + _boardQuests.length * (cardH + gap);
+    const headH = 48;
+    const footH = 44;
+    const panelH = headH + perPage * (cardH + gap) + footH;
+    const topY = 108;
 
-    this.questPanel = this.add.container(W / 2, H / 2 + 8).setDepth(200).setScrollFactor(0);
+    // Tapping anywhere off the board closes it.
+    // The HUD's -/+ buttons zoom this camera, and a fixed object still scales with zoom about the screen
+    // centre. Cancel it so the board keeps its size and place at any zoom.
+    const z = this.cameras.main.zoom || 1;
+    const fix = (x: number, y: number) => [W / 2 + (x - W / 2) / z, H / 2 + (y - H / 2) / z] as const;
+    const backdrop = this.add.rectangle(W / 2, H / 2, W * 3, H * 3, 0x000000, 0.35) // oversized: covers the screen at any zoom
+      .setScrollFactor(0).setDepth(199).setInteractive();
+    backdrop.on("pointerdown", () => this.closeAllPanels());
+    this.questBackdrop = backdrop;
+
+    const [px, py] = fix(W / 2, topY + panelH / 2);
+    this.questPanel = this.add.container(px, py).setDepth(200).setScrollFactor(0).setScale(1 / z);
     const panel = this.questPanel;
 
-    panel.add(flatPanel(this, 0, 0, panelW, panelH, { fill: COL.ink, border: COL.brown, alpha: 0.97 }));
-    panel.add(uiText(this, 0, -panelH / 2 + 28, "QUEST BOARD", { size: 24, color: COL.cream, originX: 0.5, originY: 0.5 }));
+    const bg = flatPanel(this, 0, 0, panelW, panelH, { fill: COL.ink, border: COL.brown, alpha: 0.97 }).setInteractive();
+    panel.add(bg); // swallows taps so they do not reach the backdrop
+    panel.add(uiText(this, -panelW / 2 + 20, -panelH / 2 + 24, "QUEST BOARD", { size: 24, color: COL.cream, originX: 0, originY: 0.5 }));
 
-    const close = retroButton(this, panelW / 2 - 100, -panelH / 2 + 28, 168, 32, "CLOSE (ESC)", () => this.closeAllPanels(), {
+    const close = retroButton(this, panelW / 2 - 70, -panelH / 2 + 24, 112, 32, isTouchDevice() ? "CLOSE" : "CLOSE (ESC)", () => this.closeAllPanels(), {
       fill: COL.blood, hoverFill: COL.red, border: COL.red, color: COL.rose, hoverColor: COL.white,
     });
     panel.add(close.box);
     panel.add(close.label);
 
-    _boardQuests.forEach((q, i) => {
-      const qy = -panelH / 2 + 52 + cardH / 2 + i * (cardH + gap);
+    // Footer: page through the quests, and a second close at thumb height.
+    const footY = panelH / 2 - footH / 2;
+    if (pages > 1) {
+      const prev = retroButton(this, -panelW / 2 + 70, footY, 112, 30, "< PREV", () => { if (page > 0) this.openQuestBoard(page - 1); });
+      const next = retroButton(this, -panelW / 2 + 190, footY, 112, 30, "NEXT >", () => { if (page < pages - 1) this.openQuestBoard(page + 1); });
+      if (page === 0) { prev.box.setAlpha(0.35); prev.label.setAlpha(0.35); }
+      if (page === pages - 1) { next.box.setAlpha(0.35); next.label.setAlpha(0.35); }
+      panel.add([prev.box, prev.label, next.box, next.label]);
+      panel.add(uiText(this, 0 + 40, footY, `${page + 1} / ${pages}`, { size: 16, color: COL.silver, originX: 0.5, originY: 0.5 }));
+    }
+    const close2 = retroButton(this, panelW / 2 - 70, footY, 112, 30, "CLOSE", () => this.closeAllPanels(), {
+      fill: COL.blood, hoverFill: COL.red, border: COL.red, color: COL.rose, hoverColor: COL.white,
+    });
+    panel.add([close2.box, close2.label]);
+
+    shown.forEach((q, i) => {
+      const qy = -panelH / 2 + headH + cardH / 2 + i * (cardH + gap);
       const rarityColor = RARITY_COLORS[q.rarity];
       const left = -panelW / 2 + 24;
 
@@ -746,7 +792,7 @@ export class TavernScene extends Phaser.Scene {
         cardBg.on("pointerdown", () => {
           this.acceptQuest(q);
           Sfx.play("ui_select");
-          this.openQuestBoard(); // refresh panel
+          this.openQuestBoard(this.questPage); // refresh panel, same page
         });
       }
 
@@ -779,6 +825,11 @@ export class TavernScene extends Phaser.Scene {
         }));
       }
     });
+
+    // Children of a fixed (scrollFactor 0) container still hit-test with the camera's scroll and zoom unless
+    // they are fixed too. Without this every tap target sat off its drawing by however far the tavern camera
+    // had moved, which on a phone (zoomed and scrolled) put CLOSE out of reach.
+    panel.setScrollFactor(0, 0, true);
   }
 
   private acceptQuest(quest: Quest) {
@@ -788,11 +839,13 @@ export class TavernScene extends Phaser.Scene {
     quest.status = 'active';
     quest.acceptedAt = Date.now();
     s.activeQuests.push(quest);
+    this.autoSave(s).catch(() => {});
   }
 
   private closeAllPanels() {
     if (this.questPanel) Sfx.play("ui_back");
     if (this.questPanel) { this.questPanel.destroy(); this.questPanel = undefined; }
+    if (this.questBackdrop) { this.questBackdrop.destroy(); this.questBackdrop = undefined; }
   }
 
   // -- Portal Step - Continue or New -----------------------------------------
@@ -816,7 +869,7 @@ export class TavernScene extends Phaser.Scene {
     const s = this.playerStats;
     const deepestFloor = Math.max(...Object.keys(s.savedDungeons ?? {}).map(Number));
 
-    const dlg = this.add.container(W / 2, H / 2).setDepth(200).setScrollFactor(0);
+    const dlg = this.add.container(W / 2, H / 2).setDepth(200).setScrollFactor(0).setScale(1 / (this.cameras.main.zoom || 1));
     this._dungeonChoiceDialog = dlg;
 
     dlg.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.55));
@@ -854,6 +907,7 @@ export class TavernScene extends Phaser.Scene {
     const closeBtn = retroButton(this, 0, 140, 200, 32, 'CLOSE (ESC)', () => this.closeDungeonChoice());
     dlg.add(closeBtn.box);
     dlg.add(closeBtn.label);
+    dlg.setScrollFactor(0, 0, true); // tap targets follow the drawing, not the camera (see openQuestBoard)
   }
 
   private closeDungeonChoice() {

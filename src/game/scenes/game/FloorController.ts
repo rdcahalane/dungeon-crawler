@@ -6,7 +6,7 @@ import { TILE_SIZE, TOMB_FLOOR, CHARACTER_CLASSES } from "../../constants";
 import { mathRng, titleFor } from "../../rules";
 import { applyRest, campInterruptPct, wanderingMonsterArrives } from "./AdndCombat";
 import { onFloorReached } from "../../systems/QuestSystem";
-import { saveGame } from "../../systems/SaveStore";
+import { saveGame, saveOnExit } from "../../systems/SaveStore";
 import { graveyard, causePhrase, trapCause, type FallenRecord } from "../../systems/Graveyard";
 import { resolveInteract } from "./interactArbiter";
 import type { GameEventScope } from "../../GameEvents";
@@ -525,6 +525,13 @@ export class FloorController {
     const ground = this.ctx.loot.serializeGround();
     if (ground.length > 0) sf.groundItems = ground;
     return sf;
+  }
+
+  /** The page is closing or going to the background mid-floor: keep the floor and the character on this device or account. */
+  saveOnPageHide() {
+    if (this._descending || this._recalling || this._deathEmitted) return; // those paths save (or end the run) themselves
+    this.saveCurrentFloor();
+    saveOnExit(this.ctx.saveSlot, this._buildPersistedStats(this.ctx.currentFloor));
   }
 
   private _buildPersistedStats(targetFloor: number): PlayerStats {

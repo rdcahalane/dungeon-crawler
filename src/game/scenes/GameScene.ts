@@ -16,6 +16,7 @@ import { TrapController } from "./game/TrapController";
 import { LootController } from "./game/LootController";
 import { RoomEventController } from "./game/RoomEventController";
 import { FloorController } from "./game/FloorController";
+import { onPageHide } from "../systems/pageHide";
 import { SpellInputController } from "./game/SpellInputController";
 import { FloatingTextController } from "./game/FloatingText";
 import { MechanismController } from "./game/MechanismController";
@@ -145,7 +146,8 @@ export class GameScene extends Phaser.Scene {
 
     const ctx = this.buildContext(dungeon, baseDungeon);
     this.ctx = ctx;
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.disposeControllers());
+    const offPageHide = onPageHide(() => this.ctx?.floor?.saveOnPageHide());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { offPageHide(); this.disposeControllers(); });
 
     ctx.map.buildTilemap();
     ctx.mech.create();

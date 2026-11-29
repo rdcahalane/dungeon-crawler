@@ -53,7 +53,7 @@ interface StorageLike {
   removeItem?(key: string): void;
 }
 
-type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{
+type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; body?: string; keepalive?: boolean }) => Promise<{
   ok: boolean;
   status: number;
   json(): Promise<unknown>;
@@ -101,6 +101,8 @@ function resolveFetch(deps: SaveStoreDeps): FetchLike | null {
 export function createSaveStore(deps: SaveStoreDeps = {}) {
   const keyFor = (slot: number) => `${LOCAL_SAVE_PREFIX}${slot}`;
   const nowIso = () => new Date((deps.now ?? Date.now)()).toISOString();
+  /** What the last server call taught us: true = signed in, false = saves go to this device, null = unknown. */
+  let apiAccepts: boolean | null = null;
 
   function readLocal(slot: number): LocalRecord | null {
     const storage = resolveStorage(deps);
@@ -146,6 +148,10 @@ export function createSaveStore(deps: SaveStoreDeps = {}) {
   }
 
   /** Saves to the server if possible, else to this device. */
+  function saveBody(slot: number, stats: PlayerStats, playtime: number): string {
+    return JSON.stringify({ slot, name: saveName(stats), data: stats, level: stats.level, floor: stats.floor, playtime });
+  }
+
   async function saveGame(slot: number, stats: PlayerStats, playtime = 0): Promise<SaveResult> {
     const f = resolveFetch(deps);
     if (f) {
@@ -153,23 +159,20 @@ export function createSaveStore(deps: SaveStoreDeps = {}) {
         const res = await f("/api/save", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            slot,
-            name: saveName(stats),
-            data: stats,
-            level: stats.level,
-            floor: stats.floor,
-            playtime,
-          }),
+          body: saveBody(slot, stats, playtime),
         });
         let body: { ok?: boolean; offline?: boolean } | null = null;
         try { body = (await res.json()) as { ok?: boolean; offline?: boolean }; } catch { /* no body */ }
         // The route answers 202 {ok:false, offline:true} when no auth secret is configured.
-        if (res.ok && res.status !== 202 && body?.ok !== false && !body?.offline) return { ok: true, where: "api" };
+        if (res.ok && res.status !== 202 && body?.ok !== false && !body?.offline) {
+          apiAccepts = true;
+          return { ok: true, where: "api" };
+        }
       } catch {
         // fall through to local
       }
     }
+    apiAccepts = false;
     return writeLocal(slot, stats, playtime) ? { ok: true, where: "local" } : { ok: false, where: "none" };
   }
 
@@ -209,7 +212,7 @@ export function createSaveStore(deps: SaveStoreDeps = {}) {
           if (!body.offline) {
             return {
               saves: body.saves && body.saves.length > 0 ? body.saves : Array(SAVE_SLOTS).fill(null),
-              loggedIn: true, source: "api", unauthorized: false, offline: false,
+              loggedIn: (apiAccepts = true), source: "api", unauthorized: false, offline: false,
             };
           }
           offline = true;
@@ -222,10 +225,31 @@ export function createSaveStore(deps: SaveStoreDeps = {}) {
     } else {
       offline = true;
     }
+    if (unauthorized) apiAccepts = false;
     return { saves: listLocal(), loggedIn: false, source: "local", unauthorized, offline };
   }
 
-  return { saveGame, loadGame, listSaves };
+  /**
+   * Save when the page is going away (tab closed, app switched, phone locked). Must not wait on the network:
+   * iOS can freeze the page before an awaited request falls back to this device. So the device copy is written
+   * synchronously unless we already know the player is signed in, and the server copy goes out with keepalive.
+   */
+  function saveOnExit(slot: number, stats: PlayerStats, playtime = 0): void {
+    if (apiAccepts !== true) writeLocal(slot, stats, playtime);
+    const f = resolveFetch(deps);
+    if (f && apiAccepts !== false) {
+      try {
+        f("/api/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: saveBody(slot, stats, playtime),
+          keepalive: true,
+        }).catch(() => {});
+      } catch { /* ignore */ }
+    }
+  }
+
+  return { saveGame, loadGame, listSaves, saveOnExit };
 }
 
 const defaultStore = createSaveStore();
@@ -233,3 +257,4 @@ const defaultStore = createSaveStore();
 export const saveGame = (slot: number, stats: PlayerStats, playtime = 0) => defaultStore.saveGame(slot, stats, playtime);
 export const loadGame = (slot: number) => defaultStore.loadGame(slot);
 export const listSaves = () => defaultStore.listSaves();
+export const saveOnExit = (slot: number, stats: PlayerStats, playtime = 0) => defaultStore.saveOnExit(slot, stats, playtime);
