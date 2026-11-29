@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITY_KEYS, xpBonusPercent, type AbilityScores } from './abilities';
 import {
-  CHARGEN_ORDER, ChargenSession, primeRequisiteBonus, reportScore, reportScores, rollScores, swapScores,
+  CHARGEN_ORDER, ChargenSession, bestFitClass, classFits, primeRequisiteBonus, reportScore, reportScores, rollScores, swapScores,
   xpBonusLabel,
 } from './chargen';
 import { mulberry32, type Rng } from './dice';
@@ -59,7 +59,7 @@ describe('swapScores', () => {
 });
 
 describe('ChargenSession', () => {
-  it('counts rolls and allows one swap per roll', () => {
+  it('counts rolls and allows as many swaps as the player wants', () => {
     const session = new ChargenSession(mulberry32(7));
     expect(session.rolls).toBe(1);
     const first = { ...session.scores };
@@ -67,24 +67,37 @@ describe('ChargenSession', () => {
     expect(session.swap('int', 'str')).toBe(true);
     expect(session.scores.str).toBe(first.int);
     expect(session.scores.int).toBe(first.str);
-    expect(session.swapped).toBe(true);
 
-    // The second swap is refused and nothing moves.
-    const after = { ...session.scores };
-    expect(session.swap('wis', 'dex')).toBe(false);
-    expect(session.scores).toEqual(after);
+    // A second and third swap on the same roll both go through.
+    expect(session.swap('wis', 'dex')).toBe(true);
+    expect(session.scores.wis).toBe(first.dex);
+    expect(session.swap('int', 'str')).toBe(true);
+    expect(session.scores.str).toBe(first.str);
 
-    // Rolling again counts and hands the swap back.
     session.reroll();
     expect(session.rolls).toBe(2);
-    expect(session.swapped).toBe(false);
     expect(session.swap('wis', 'dex')).toBe(true);
   });
 
-  it('refuses to swap an ability with itself without spending the swap', () => {
+  it('refuses to swap an ability with itself', () => {
     const session = new ChargenSession(mulberry32(3));
+    const before = { ...session.scores };
     expect(session.swap('str', 'str')).toBe(false);
-    expect(session.swapped).toBe(false);
+    expect(session.scores).toEqual(before);
+  });
+});
+
+describe('classFits and bestFitClass', () => {
+  it('reads each class prime and flags the XP bonus at 16', () => {
+    const scores = { ...flat(10), dex: 17, int: 12 };
+    const fits = classFits(scores);
+    expect(fits.find((f) => f.classKey === 'thief')).toEqual({ classKey: 'thief', prime: 'dex', score: 17, xpBonus: true });
+    expect(fits.find((f) => f.classKey === 'wizard')?.xpBonus).toBe(false);
+    expect(bestFitClass(scores)).toBe('thief');
+  });
+
+  it('breaks a tie by class order', () => {
+    expect(bestFitClass(flat(12))).toBe('fighter');
   });
 });
 

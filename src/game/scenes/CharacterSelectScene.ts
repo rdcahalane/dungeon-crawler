@@ -4,9 +4,9 @@ import { isTouchDevice } from "../touch";
 import * as Phaser from "phaser";
 import { CHARACTER_CLASSES, ClassKey } from "../constants";
 import { CharCreationData } from "../entities/Player";
-import { thac0For, saveTarget, hitDie, titleFor, spellSlots, SAVE_CATEGORIES, mathRng } from "../rules";
+import { thac0For, saveTarget, hitDie, titleFor, spellSlots, mathRng } from "../rules";
 import { primeRequisite, type AbilityKey } from "../rules";
-import { ChargenSession, CHARGEN_ORDER, reportScores, xpBonusLabel } from "../rules/chargen";
+import { ABILITY_LABELS, ChargenSession, CHARGEN_ORDER, bestFitClass, classFits, reportScores } from "../rules/chargen";
 import { starterKit, displayName } from "../items";
 import { playerArmorClass, playerThac0, startingHp } from "./game/AdndCombat";
 import { CLASS_COL, COL, flatPanel, uiText } from "../gfx/retroUi";
@@ -23,14 +23,16 @@ const ABILITY_DESCRIPTIONS: Record<AbilityKey, string> = {
 };
 
 export class CharacterSelectScene extends Phaser.Scene {
-  /** 1 class, 2 rolled abilities, 3 name. */
+  /** 1 rolled abilities, 2 class (chosen knowing the roll), 3 name. */
   private step: 1 | 2 | 3 = 1;
   private selectedClass: ClassKey = 'fighter';
   private saveSlot = 1; // which slot to save to
 
-  // Rolled abilities (4d6, drop the lowest, six times; reroll as often as you like; one swap per roll)
+  // Rolled abilities (4d6, drop the lowest, six times; reroll and swap as often as you like)
   private session = new ChargenSession(mathRng);
   private arranging = false;
+  /** The player tapped a class on the roll screen; otherwise the class step opens on the best fit for the roll. */
+  private classChosen = false;
   /** While arranging: the first score picked, waiting for the second. */
   private arrangePick: AbilityKey | null = null;
 
@@ -54,6 +56,7 @@ export class CharacterSelectScene extends Phaser.Scene {
     this.session = new ChargenSession(mathRng);
     this.arranging = false;
     this.arrangePick = null;
+    this.classChosen = false;
     this.characterName = '';
   }
 
@@ -92,13 +95,14 @@ export class CharacterSelectScene extends Phaser.Scene {
     if (this.step !== 3) this._destroyNameField();
     this.clearContainer();
     switch (this.step) {
-      case 1: this.renderClassPicker(); break;
-      case 2: this.renderAbilityRoll(); break;
+      case 1: this.renderAbilityRoll(); break;
+      case 2: this.renderClassPicker(); break;
       case 3: this.renderNameInput(); break;
     }
   }
 
   private _goTo(step: 1 | 2 | 3) {
+    if (step === 2 && this.step === 1 && !this.classChosen) this.selectedClass = bestFitClass(this.session.scores);
     this.step = step;
     this.arranging = false;
     this.arrangePick = null;
@@ -106,29 +110,30 @@ export class CharacterSelectScene extends Phaser.Scene {
   }
 
   private _onKey(e: KeyboardEvent) {
-    if (this.step === 1) {
+    if (this.step === 2) {
       const keys = Object.keys(CHARACTER_CLASSES) as ClassKey[];
       const i = keys.indexOf(this.selectedClass);
       if (e.code === 'ArrowLeft') { this.selectedClass = keys[(i + keys.length - 1) % keys.length]; Sfx.play('ui_select'); this.renderStep(); }
       else if (e.code === 'ArrowRight') { this.selectedClass = keys[(i + 1) % keys.length]; Sfx.play('ui_select'); this.renderStep(); }
       else if (/^Digit[1-4]$/.test(e.code)) { this.selectedClass = keys[Number(e.code.slice(5)) - 1] ?? this.selectedClass; Sfx.play('ui_select'); this.renderStep(); }
-      else if (e.code === 'Enter' || e.code === 'NumpadEnter') { this._goTo(2); }
+      else if (e.code === 'Enter' || e.code === 'NumpadEnter') { this._goTo(3); }
+      else if (e.code === 'Escape') { this._goTo(1); }
       return;
     }
-    if (this.step !== 2) return;
+    if (this.step !== 1) return;
     if (e.code === 'KeyR') this._rollAgain();
     else if (e.code === 'KeyA') this._toggleArrange();
     else if (/^Digit[1-6]$/.test(e.code) && this.arranging) this._pickForSwap(CHARGEN_ORDER[Number(e.code.slice(5)) - 1]);
-    else if (e.code === 'Enter' || e.code === 'NumpadEnter') this._goTo(3);
-    else if (e.code === 'Escape') {
-      if (this.arranging) { this.arranging = false; this.arrangePick = null; this.renderStep(); }
-      else this._goTo(1);
-    }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter') this._goTo(2);
+    else if (e.code === 'Escape' && this.arranging) { this.arranging = false; this.arrangePick = null; this.renderStep(); }
   }
 
   private renderClassPicker() {
     const { width, height } = this.scale;
-    this._heading('CHOOSE YOUR CLASS', isTouchDevice() ? 'STEP 1 OF 3  (TAP A CLASS)' : 'STEP 1 OF 3  (LEFT/RIGHT, ENTER)', COL.gold);
+    this._heading('CHOOSE YOUR CLASS', isTouchDevice() ? 'STEP 2 OF 3  (TAP A CLASS)' : 'STEP 2 OF 3  (LEFT/RIGHT, ENTER, ESC BACK)', COL.gold);
+    const scores = this.session.scores;
+    const fits = classFits(scores);
+    const best = bestFitClass(scores);
 
     const classKeys = Object.keys(CHARACTER_CLASSES) as ClassKey[];
     const cardW = 216;
@@ -171,23 +176,33 @@ export class CharacterSelectScene extends Phaser.Scene {
       this._lines(cx, cy - cardH / 2 + 226, wrap(gear.toUpperCase(), 16).slice(0, 4), COL.grey, true);
 
       // Class ability
-      this._lines(cx, cy - cardH / 2 + 316, wrap(cls.classAbility.toUpperCase(), 16).slice(0, 6), COL.cream, true);
+      this._lines(cx, cy - cardH / 2 + 316, wrap(cls.classAbility.toUpperCase(), 16).slice(0, 4), COL.cream, true);
+
+      // What this class makes of the roll: the prime requisite score, starting hit points, the XP bonus.
+      const fit = fits.find(f => f.classKey === key)!;
+      this.container.add(uiText(this, cx, cy - cardH / 2 + 396,
+        `${ABILITY_LABELS[fit.prime]} ${fit.score}  HP ${startingHp(key, scores.con)}`, {
+          size: 16, color: fit.xpBonus ? COL.lime : COL.white, originX: 0.5,
+        }));
+      const tag = key === best ? (fit.xpBonus ? 'BEST FIT +10% XP' : 'BEST FIT') : fit.xpBonus ? '+10% XP' : '';
+      if (tag) this.container.add(uiText(this, cx, cy - cardH / 2 + 416, tag, { size: 16, color: COL.gold, originX: 0.5 }));
 
       bg.on('pointerover', () => { if (!isSelected) bg.setFillStyle(COL.dusk); });
       bg.on('pointerout', () => { if (!isSelected) bg.setFillStyle(bgColor); });
       bg.on('pointerdown', () => {
         this.selectedClass = key;
+        this.classChosen = true;
         Sfx.play('ui_select');
         this.renderStep();
       });
     });
 
-    // Next button
-    const nextBtn = this._makeButton(width / 2, height - 50, 'NEXT >', 200, 44);
-    nextBtn.bg.on('pointerdown', () => {
-      this.step = 2;
-      this.renderStep();
-    });
+    const backBtn = this._makeButton(width / 2 - 130, height - 50, '< SCORES', 200, 44);
+    backBtn.bg.on('pointerdown', () => this._goTo(1));
+    this.container.add([backBtn.bg, backBtn.text]);
+
+    const nextBtn = this._makeButton(width / 2 + 130, height - 50, 'NEXT >', 200, 44, 'go');
+    nextBtn.bg.on('pointerdown', () => this._goTo(3));
     this.container.add([nextBtn.bg, nextBtn.text]);
   }
 
@@ -216,16 +231,15 @@ export class CharacterSelectScene extends Phaser.Scene {
   }
 
   private _toggleArrange() {
-    if (this.session.swapped) return;
     this.arranging = !this.arranging;
     this.arrangePick = null;
     Sfx.play('ui_select');
     this.renderStep();
   }
 
-  /** Arrange mode: the first pick waits, the second swaps (once per roll). */
+  /** Arrange mode: the first pick waits, the second swaps. It stays on, so swap as many pairs as you like, then DONE. */
   private _pickForSwap(key: AbilityKey) {
-    if (!this.arranging || this.session.swapped) return;
+    if (!this.arranging) return;
     if (this.arrangePick === null) {
       this.arrangePick = key;
     } else if (this.arrangePick === key) {
@@ -233,7 +247,6 @@ export class CharacterSelectScene extends Phaser.Scene {
     } else {
       this.session.swap(this.arrangePick, key);
       this.arrangePick = null;
-      this.arranging = false;
     }
     Sfx.play('ui_select');
     this.renderStep();
@@ -242,8 +255,7 @@ export class CharacterSelectScene extends Phaser.Scene {
   private renderAbilityRoll() {
     const { width, height } = this.scale;
     const cls = CHARACTER_CLASSES[this.selectedClass];
-    const tone = CLASS_COL[this.selectedClass] ?? COL.gold;
-    this._heading(`ROLL ABILITIES - ${cls.name.toUpperCase()}`, 'STEP 2 OF 3 - FOUR DICE, DROP THE LOWEST', tone);
+    this._heading('ROLL YOUR ABILITIES', 'STEP 1 OF 3 - FOUR DICE, DROP THE LOWEST. CLASS COMES NEXT.', COL.gold);
 
     // What the pointer is over: a one-line description of the ability, at the foot of the screen.
     this._abilityHint = uiText(this, width / 2, height - 118, '', { size: 16, color: COL.grey, originX: 0.5 });
@@ -277,67 +289,79 @@ export class CharacterSelectScene extends Phaser.Scene {
     });
 
     const sub = this.arranging
-      ? (this.arrangePick ? 'NOW PICK THE SCORE TO TRADE IT WITH.' : 'PICK A SCORE TO MOVE. ESC CANCELS.')
-      : this.session.swapped ? 'YOU HAVE ARRANGED THIS ROLL. ROLL AGAIN FOR A NEW SET.' : 'ARRANGE LETS YOU SWAP ANY TWO ONCE.';
+      ? (this.arrangePick ? 'NOW PICK THE SCORE TO TRADE IT WITH.' : 'PICK A SCORE TO MOVE. SWAP AS MANY AS YOU LIKE.')
+      : 'ARRANGE LETS YOU SWAP SCORES AS OFTEN AS YOU LIKE.';
     this.container.add(uiText(this, 40, 466, `ROLLS: ${this.session.rolls}`, { size: 16, color: COL.silver }));
     this.container.add(uiText(this, 40, 490, sub, { size: 16, color: this.arranging ? COL.gold : COL.grey }));
     if (!isTouchDevice()) {
-      this.container.add(uiText(this, width / 2, height - 98, 'R ROLL AGAIN   A ARRANGE   ENTER NEXT   ESC BACK', {
+      this.container.add(uiText(this, width / 2, height - 98, this.arranging ? '1-6 PICK SCORES   A DONE   ESC DONE' : 'R ROLL AGAIN   A ARRANGE   ENTER CHOOSE CLASS', {
         size: 16, color: COL.slate, originX: 0.5,
       }));
     }
 
-    this._renderPreview(580, 104);
+    this._renderFits(580, 104);
 
     // Buttons
     const backBtn = this._makeButton(120, height - 50, '< BACK', 180, 44);
-    backBtn.bg.on('pointerdown', () => this._goTo(1));
+    backBtn.bg.on('pointerdown', () => this._leave());
     this.container.add([backBtn.bg, backBtn.text]);
 
     const rollBtn = this._makeButton(340, height - 50, 'ROLL AGAIN', 200, 44);
     rollBtn.bg.on('pointerdown', () => this._rollAgain());
     this.container.add([rollBtn.bg, rollBtn.text]);
 
-    const arrTone = this.session.swapped ? 'off' : 'normal';
-    const arrBtn = this._makeButton(570, height - 50, this.arranging ? 'CANCEL' : 'ARRANGE', 200, 44, arrTone);
-    if (!this.session.swapped) arrBtn.bg.on('pointerdown', () => this._toggleArrange());
+    const arrBtn = this._makeButton(570, height - 50, this.arranging ? 'DONE' : 'ARRANGE', 200, 44, this.arranging ? 'go' : 'normal');
+    arrBtn.bg.on('pointerdown', () => this._toggleArrange());
     this.container.add([arrBtn.bg, arrBtn.text]);
 
-    const nextBtn = this._makeButton(810, height - 50, 'NEXT >', 180, 44, 'go');
-    nextBtn.bg.on('pointerdown', () => this._goTo(3));
+    const nextBtn = this._makeButton(810, height - 50, 'CLASS >', 180, 44, 'go');
+    nextBtn.bg.on('pointerdown', () => this._goTo(2));
     this.container.add([nextBtn.bg, nextBtn.text]);
   }
 
-  private _renderPreview(x: number, y: number) {
-    const cls = CHARACTER_CLASSES[this.selectedClass];
+  /** Back to the title screen (the roll is the first step, so there is nothing before it here). */
+  private _leave() {
+    Sfx.play('ui_select');
+    this.scene.start('MainMenuScene');
+  }
+
+  /**
+   * Which class suits this roll: each class's prime requisite and score, the +10% XP bonus where it is earned,
+   * and the best fit. Tapping a row picks that class for the next step; the selected class's numbers sit underneath.
+   */
+  private _renderFits(x: number, y: number) {
     const scores = this.session.scores;
-    const tone = CLASS_COL[cls.key] ?? COL.silver;
-
-    this.container.add(uiText(this, x, y, `${cls.name.toUpperCase()} SHEET`, { size: 16, color: tone }));
-    this.container.add(this.add.image(x + 280, y + 4, `player_${cls.key}`).setScale(2));
-
-    const kit = starterKit(cls.key);
-    const sheet = { classKey: cls.key, level: 1, scores, inventory: kit };
-    const hp = startingHp(cls.key, scores.con);
-    const ac = playerArmorClass(sheet);
-    const thac0 = playerThac0(sheet);
-    const sv = (c: typeof SAVE_CATEGORIES[number]) => saveTarget(cls.key, 1, c);
-    const bonus = xpBonusLabel(cls.key, scores);
-
-    const lines: Array<[string, number]> = [
-      [`HP ${hp}  AC ${ac}  THAC0 ${thac0}`, COL.white],
-      [titleFor(cls.key, 1).toUpperCase().slice(0, 24), COL.gold],
-      [bonus ? `${bonus}  (PRIME ${primeRequisite(cls.key).toUpperCase()} ${scores[primeRequisite(cls.key)]})` : 'NO XP BONUS (PRIME UNDER 16)', bonus ? COL.lime : COL.slate],
-      ['SAVES (D20, AT OR OVER)', COL.grey],
-      [`DEATH ${sv('death')}  PETR ${sv('petrify')}`, COL.sky],
-      [`WAND ${sv('wands')}  BRTH ${sv('breath')}`, COL.sky],
-      [`SPELLS ${sv('spells')}`, COL.sky],
-    ];
-    lines.forEach(([t, color], i) => {
-      this.container.add(uiText(this, x, y + 34 + i * 22, t, { size: 16, color }));
+    const best = bestFitClass(scores);
+    this.container.add(uiText(this, x, y, 'WHICH CLASS SUITS THIS ROLL', { size: 16, color: COL.gold }));
+    classFits(scores).forEach((f, i) => {
+      const ry = y + 46 + i * 52;
+      const sel = f.classKey === this.selectedClass;
+      const tone = CLASS_COL[f.classKey] ?? COL.silver;
+      const row = flatPanel(this, x + 170, ry, 340, 44, { fill: sel ? COL.navy : COL.ink, border: sel ? COL.gold : COL.slate })
+        .setInteractive({ useHandCursor: true });
+      this.container.add(row);
+      this.container.add(uiText(this, x + 12, ry, CHARACTER_CLASSES[f.classKey].name.toUpperCase(), { size: 16, color: tone, originY: 0.5 }));
+      this.container.add(uiText(this, x + 130, ry, `${ABILITY_LABELS[f.prime]} ${f.score}`, {
+        size: 16, color: f.xpBonus ? COL.lime : COL.white, originY: 0.5,
+      }));
+      const tag = f.classKey === best ? (f.xpBonus ? 'BEST +10%' : 'BEST FIT') : f.xpBonus ? '+10% XP' : '';
+      if (tag) this.container.add(uiText(this, x + 330, ry, tag, { size: 16, color: COL.gold, originX: 1, originY: 0.5 }));
+      row.on('pointerdown', () => {
+        this.selectedClass = f.classKey;
+        this.classChosen = true;
+        Sfx.play('ui_select');
+        this.renderStep();
+      });
     });
-    const gear = kit.equipped().filter(i => i.defKey !== 'torch').map(i => displayName(i)).join(', ');
-    this._lines(x, y + 34 + lines.length * 22 + 10, wrap(`KIT: ${gear.toUpperCase()}`, 25).slice(0, 4), COL.grey, false);
+
+    const cls = CHARACTER_CLASSES[this.selectedClass];
+    const sheet = { classKey: cls.key, level: 1, scores, inventory: starterKit(cls.key) };
+    const ly = y + 46 + 4 * 52 + 4;
+    this.container.add(uiText(this, x, ly, `AS ${cls.name.toUpperCase()}:`, { size: 16, color: COL.grey }));
+    this.container.add(uiText(this, x, ly + 22,
+      `HP ${startingHp(cls.key, scores.con)}  AC ${playerArmorClass(sheet)}  THAC0 ${playerThac0(sheet)}`, { size: 16, color: COL.white }));
+    this.container.add(uiText(this, x, ly + 50, 'TAP A CLASS TO COMPARE.', { size: 16, color: COL.slate }));
+    this.container.add(uiText(this, x, ly + 72, 'PRIME 16 OR MORE: +10% XP.', { size: 16, color: COL.slate }));
   }
 
   private renderNameInput() {

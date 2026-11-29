@@ -1,5 +1,5 @@
 /**
- * Character generation: six scores rolled 4d6 drop the lowest, in the classic order, with one swap allowed per roll.
+ * Character generation: six scores rolled 4d6 drop the lowest, in the classic order, arranged freely before the class is chosen.
  * Pure TS (no Phaser), every roll takes an `Rng` so a seed replays.
  */
 import type { ClassKey } from '../constants';
@@ -121,16 +121,37 @@ export function xpBonusLabel(classKey: ClassKey, scores: AbilityScores): string 
   return b > 0 ? `+${Math.round(b * 100)}% XP` : '';
 }
 
+export interface ClassFit {
+  classKey: ClassKey;
+  prime: AbilityKey;
+  score: number;
+  /** The prime requisite earns the +10% experience bonus. */
+  xpBonus: boolean;
+}
+
+/** How each class would use this roll: its prime requisite, the score there, and whether that earns the XP bonus. */
+export function classFits(scores: AbilityScores): ClassFit[] {
+  return (Object.keys(CLASS_RULES) as ClassKey[]).map((classKey) => {
+    const prime = CLASS_RULES[classKey].prime;
+    return { classKey, prime, score: scores[prime], xpBonus: primeRequisiteBonus(classKey, scores) > 0 };
+  });
+}
+
+/** The class whose prime requisite is highest on this roll (the first in class order on a tie). */
+export function bestFitClass(scores: AbilityScores): ClassKey {
+  let best = classFits(scores)[0];
+  for (const f of classFits(scores)) if (f.score > best.score) best = f;
+  return best.classKey;
+}
+
 /**
- * The state behind the character-select ability screen: the current roll, how many times the player has rolled,
- * and whether this roll's one swap has been spent. Rolling again hands back a fresh swap.
+ * The state behind the character-select ability screen: the current roll and how many times the player has rolled.
+ * Scores can be swapped as often as the player likes; rolling again brings a fresh set.
  */
 export class ChargenSession {
   scores: AbilityScores;
   /** How many times the dice have been rolled (the first roll counts). */
   rolls = 0;
-  /** The one swap allowed on this roll has been used. */
-  swapped = false;
 
   constructor(private rng: Rng) {
     this.scores = rollScores(rng);
@@ -140,16 +161,14 @@ export class ChargenSession {
   reroll(): AbilityScores {
     this.scores = rollScores(this.rng);
     this.rolls++;
-    this.swapped = false;
     return this.scores;
   }
 
-  /** Exchange two abilities. Returns false (and changes nothing) when the swap is spent or the keys are equal. */
+  /** Exchange two abilities, as many times as wanted. Returns false (and changes nothing) when the keys are equal. */
   swap(a: AbilityKey, b: AbilityKey): boolean {
-    if (this.swapped || a === b) return false;
+    if (a === b) return false;
     if (!ABILITY_KEYS.includes(a) || !ABILITY_KEYS.includes(b)) return false;
     this.scores = swapScores(this.scores, a, b);
-    this.swapped = true;
     return true;
   }
 }
