@@ -117,7 +117,7 @@ narration, so the voice moves to 1.5 (versionCode 10).
 1.4 build 8 (versionCode 8), 2026-11-29, built from commit 1f39d20 and NOT uploaded to either store (still held):
 pinch and button zoom, the frozen touch MENU fix, and screen buttons no longer walking the hero (stairs DOWN, Marc's
 report). Files: `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-8.{aab,apk,ipa}`. The draft in Play's Publishing
-overview is still build 7: do NOT press "Start full rollout" on it; upload the build 8 AAB in its place first.
+overview is still build 7: do NOT press "Start full rollout" on it; upload the build 9 AAB (below) in its place first.
 Checked in the browser (touch events) and the iOS Simulator (zoom and held buttons; stairs only in the browser). Not
 tried on a physical phone or on Android.
 1.4 build 9 (versionCode 9), 2026-11-29, built from commit c9a309c and NOT uploaded to either store (still held):
