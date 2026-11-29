@@ -221,7 +221,7 @@ export class FloorController {
       return;
     }
     this._stairsArmedUntil = now + STAIRS_CONFIRM_MS;
-    ctx.floatText(sx, sy - 28, `DESCEND? ${useKeyLabel()}`, 0xffd166, 12);
+    ctx.floatText(sx, sy - 28, `DESCEND? ${isTouchDevice() ? "DOWN" : useKeyLabel()}`, 0xffd166, 12);
     ctx.status(`Descend to level ${ctx.currentFloor + 1}? ${isTouchDevice() ? "Tap DOWN again" : "Press E"} to confirm`);
   }
 

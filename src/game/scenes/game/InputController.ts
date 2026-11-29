@@ -5,6 +5,7 @@ import type { Enemy } from "../../entities/Enemy";
 import { findPath, lineClear, nearestWalkable, type Pt } from "../ui/pathfind";
 import { activateBeltSlot } from "../ui/panelHost";
 import { uiState } from "../ui/uiState";
+import { WorldPress } from "./worldPress";
 
 /** Distance from the destination at which click-to-move stops. */
 const ARRIVE_PX = 6;
@@ -37,7 +38,7 @@ export class InputController {
   private target: Enemy | null = null;
   private holding = false;
   private pressed = false;
-  private pressBlocked = false;
+  private press = new WorldPress<Phaser.Input.Pointer>();
   private suppressHold = false;
   private path: Pt[] = [];
   private pathGoal = "";
@@ -58,8 +59,9 @@ export class InputController {
       if (!blocked) this.castAt(p);
       return;
     }
-    this.pressBlocked = blocked;
-    if (!blocked && p.leftButtonDown()) this.pressed = true;
+    if (blocked || !p.leftButtonDown()) return;
+    this.press.take(p);
+    this.pressed = true;
   };
 
   constructor(protected ctx: GameContext) {}
@@ -92,6 +94,7 @@ export class InputController {
     this.updateHover(ptr, blocked);
     if (blocked || player.stats.hp <= 0) {
       this.pressed = false;
+      this.press.drop(); // a finger still down when a dialog or a pinch ends does not start walking
       this.stop();
       return;
     }
@@ -103,22 +106,21 @@ export class InputController {
     });
 
     if (this.moveKeys.some((k) => k.isDown)) {
-      this.suppressHold = ptr.isDown;
+      this.suppressHold = this.press.held;
       this.pressed = false;
       this.stop();
       return;
     }
-    if (!ptr.isDown) {
-      this.suppressHold = false;
-      if (!this.pressed) this.pressBlocked = false;
-    }
+    if (!this.press.held) this.suppressHold = false;
 
-    const held = ptr.isDown && ptr.leftButtonDown() && !this.pressBlocked && !this.suppressHold;
+    // Not the active pointer: that is whatever was touched last, the pad included.
+    const aim = this.press.pointer;
+    const held = this.press.held && !!aim?.leftButtonDown() && !this.suppressHold;
     const fresh = this.pressed;
     this.pressed = false;
     this.holding = held;
-    if (fresh || held) {
-      scene.cameras.main.getWorldPoint(ptr.x, ptr.y, this.world);
+    if (aim && (fresh || held)) {
+      scene.cameras.main.getWorldPoint(aim.x, aim.y, this.world);
       const foe = this.enemyAt(this.world.x, this.world.y);
       if (foe) { this.target = foe; this.dest = null; }
       else { this.target = null; this.dest = { x: this.world.x, y: this.world.y }; }
@@ -146,6 +148,7 @@ export class InputController {
 
   destroy(): void {
     this.ctx.scene.input.off("pointerdown", this.onPointerDown);
+    this.press.drop();
     this.setKeyLock(false);
     uiState.hover = null;
     if (this.ctx.player) this.ctx.player.moveIntent = null;
