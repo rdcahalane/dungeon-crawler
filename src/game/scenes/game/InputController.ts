@@ -3,6 +3,7 @@ import { MAP_WIDTH, TILE_SIZE } from "../../constants";
 import type { GameContext } from "../../GameContext";
 import type { Enemy } from "../../entities/Enemy";
 import { findPath, lineClear, nearestWalkable, type Pt } from "../ui/pathfind";
+import { isTouchDevice } from "../../touch";
 import { activateBeltSlot } from "../ui/panelHost";
 import { uiState } from "../ui/uiState";
 import { WorldPress } from "./worldPress";
@@ -31,6 +32,7 @@ interface CastableSpells {
  *  - Left click or hold on a monster: walk into melee range, face it, swing (hold to keep swinging).
  *  - Right click: cast spell slot 1 at the pointer, if the spell controller offers `castSlot`.
  *  - Keys 5 to 8: use the belt slot.
+ * Click-to-move goes round a found trap; clicking the trap's own tile is how to step on it.
  * A movement key cancels click-to-move. Clicks on the HUD, or while a panel or puzzle dialog is open, are ignored.
  */
 export class InputController {
@@ -40,6 +42,9 @@ export class InputController {
   private pressed = false;
   private press = new WorldPress<Phaser.Input.Pointer>();
   private suppressHold = false;
+  /** The ground tile of the latest press: the one found trap a walk may step onto. */
+  private clicked = "";
+  private warnedTrapBlock = false;
   private path: Pt[] = [];
   private pathGoal = "";
   private pathAt = -1e9;
@@ -124,6 +129,10 @@ export class InputController {
       const foe = this.enemyAt(this.world.x, this.world.y);
       if (foe) { this.target = foe; this.dest = null; }
       else { this.target = null; this.dest = { x: this.world.x, y: this.world.y }; }
+      if (fresh) {
+        this.clicked = foe ? "" : `${Math.floor(this.world.x / TILE_SIZE)},${Math.floor(this.world.y / TILE_SIZE)}`;
+        this.warnedTrapBlock = false;
+      }
     }
 
     if (this.target) {
@@ -238,7 +247,11 @@ export class InputController {
   private walkTo(px: number, py: number): void {
     const ctx = this.ctx;
     const p = ctx.player;
-    const walk = (tx: number, ty: number): boolean => ctx.isWalkable(tx, ty);
+    const floor = (tx: number, ty: number): boolean => ctx.isWalkable(tx, ty);
+    const walk = (tx: number, ty: number): boolean => {
+      const k = `${tx},${ty}`;
+      return floor(tx, ty) && (k === this.clicked || !ctx.traps.detectedTraps.has(k));
+    };
     if (lineClear(p.x, p.y, px, py, TILE_SIZE, walk, BODY_RADIUS)) {
       this.path = [];
       this.pathGoal = "";
@@ -249,10 +262,18 @@ export class InputController {
     if (!goal) { this.stop(); return; }
     const key = `${goal.tx},${goal.ty}`;
     const now = ctx.scene.time.now;
-    if (key !== this.pathGoal || (this.target && now - this.pathAt > REPATH_MS)) {
+    const stale = this.path.some((w) => !walk(w.tx, w.ty)); // a trap found since the path was laid
+    if (key !== this.pathGoal || stale || (this.target && now - this.pathAt > REPATH_MS)) {
       const start = { tx: Math.floor(p.x / TILE_SIZE), ty: Math.floor(p.y / TILE_SIZE) };
       const found = findPath(start, goal, walk);
-      if (!found) { this.stop(); return; }
+      if (!found) {
+        if (!this.warnedTrapBlock && findPath(start, goal, floor)) {
+          this.warnedTrapBlock = true;
+          ctx.status(`A trap is in the way. ${isTouchDevice() ? "Tap" : "Click"} the red mark to step on it.`);
+        }
+        this.stop();
+        return;
+      }
       this.path = found;
       this.pathGoal = key;
       this.pathAt = now;
