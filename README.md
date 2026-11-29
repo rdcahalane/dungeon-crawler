@@ -32,7 +32,7 @@ Live at https://dungeon.civops.io, self-hosted on Canoe: systemd service `dungeo
 npm run deploy:canoe
 ```
 
-The script sweeps for malware, runs the tests and a build, syncs to `/opt/dungeon-crawler`, rebuilds and restarts there, then smoke-tests the pages and the database. The server's `.env.production` (database URL, `AUTH_SECRET`, `AUTH_URL`) stays on Canoe and is never copied. Vercel no longer deploys this repo (git disconnected 2026-11-16).
+The script sweeps for malware, runs the tests and a build, syncs to `/opt/dungeon-crawler`, rebuilds and restarts there, then smoke-tests the pages and the database. The server's `.env.production` (database URL, `AUTH_SECRET`, `AUTH_URL`, and `SMTP_HOST`/`PORT`/`USER`/`PASS` for password reset email, sent through the mail relay on the DGX) stays on Canoe and is never copied. Vercel no longer deploys this repo (git disconnected 2026-11-16).
 
 ## Phone and tablet apps
 

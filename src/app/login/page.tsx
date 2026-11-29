@@ -13,11 +13,29 @@ export default function LoginPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [forgot, setForgot] = useState(false);
+  const [forgot, setForgot] = useState<{ sending?: boolean; ok?: boolean; text: string } | null>(null);
+
+  async function sendResetLink() {
+    setForgot({ sending: true, text: "Sending..." });
+    try {
+      const res = await fetch("/api/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setForgot({ text: data.error }); return; }
+      setError("");
+      setForgot({ ok: true, text: `If ${email.trim()} has an account, a reset link is on its way. Check spam too. It works for 24 hours.` });
+    } catch {
+      setForgot({ text: "Could not reach the game. Check your connection and try again." });
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setForgot(null);
     setLoading(true);
 
     if (mode === "register") {
@@ -99,14 +117,20 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {forgot ? (
-          <p className="text-center text-[#b8b4c8]">
-            The game cannot email passwords yet. Ask the person who runs it for a reset link: it lets you choose a
-            new password and keeps your saves.
-          </p>
-        ) : (
+        {forgot && (
+          <p role="status" className={`text-center ${forgot.ok ? "text-[#f4c42c]" : "text-[#b8b4c8]"}`}>{forgot.text}</p>
+        )}
+        {mode === "login" && !forgot?.ok && (
           <p className="text-center">
-            <button onClick={() => setForgot(true)} className="arcade-link">Forgot password?</button>
+            {/* After a failed sign-in this is the thing to do next, so it becomes a full button. */}
+            <button
+              type="button"
+              onClick={sendResetLink}
+              disabled={forgot?.sending}
+              className={error ? "arcade-btn w-full py-2" : "arcade-link"}
+            >
+              {error ? "Forgot password? Email me a reset link" : "Forgot password?"}
+            </button>
           </p>
         )}
 

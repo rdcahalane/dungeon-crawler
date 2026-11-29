@@ -24,7 +24,7 @@ export default function PrivacyPage() {
       <p>
         You can play as a guest, in which case progress is saved in your browser only. If you choose to register, we
         store the email address and name you give, a one-way hash of your password, and your saved games, so you can
-        continue on another device. We do not sell or share this data, use it for advertising, or track you across
+        continue on another device. The only email we send is the password reset link you ask for. We do not sell or share this data, use it for advertising, or track you across
         other sites. To have your account and saves deleted, write to the address below.
       </p>
 
