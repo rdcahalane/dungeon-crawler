@@ -16,7 +16,8 @@ import { InnkeeperPanel } from "./ui/InnkeeperPanel";
 import type { TavernHost } from "./ui/tavernHost";
 import { Minimap } from "./ui/Minimap";
 import { MenuPanel } from "./ui/MenuPanel";
-import { TouchPad } from "./ui/TouchPad";
+import { TouchPad, type PadState } from "./ui/TouchPad";
+import { dungeonActVerb } from "./ui/touchPadLayout";
 import { isTouchDevice } from "../touch";
 import { buildHotbar, isCasterClass, legacySpellSlots, type SpellSlotInfo } from "./ui/hotbar";
 import { hudLog } from "./ui/messageLog";
@@ -76,7 +77,7 @@ export interface HUDData {
 
 /** The two scenes that feed the HUD, read through the members we need and nothing else. */
 interface GameSceneLike extends Phaser.Scene { gameContext?: GameContext; gameEvents?: GameEventBus }
-interface TavernSceneLike extends Phaser.Scene { player?: Player }
+interface TavernSceneLike extends Phaser.Scene { player?: Player; actVerb?: () => string | null }
 
 type Panel = "inventory" | "spellbook" | "quest" | "shop" | "inn" | "menu";
 
@@ -366,13 +367,22 @@ export class HUDScene extends Phaser.Scene {
   }
 
   /** What the touch pad should do this frame: which buttons, and whether anything else has the screen. */
-  private padState(): { visible: boolean; mode: "dungeon" | "tavern"; classKey?: string } {
+  private padState(): PadState {
     const ctx = this.ctx();
     const mode = ctx ? "dungeon" : "tavern";
     const inGame = !!ctx || this.scene.isActive("TavernScene");
     const busy = uiState.isBlocking() || uiState.externalModal || ctx?.modalOpen === true
       || ctx?.rooms?.isModalOpen === true || ctx?.floor?.restDialogOpen === true;
-    return { visible: inGame && !busy, mode, classKey: this.last?.classKey };
+    let actVerb: string | null = null;
+    if (ctx?.loot && ctx.mech && ctx.floor) {
+      actVerb = dungeonActVerb({
+        chestDist: ctx.loot.nearestChestDistance(), mechDist: ctx.mech.nearestInteractDistance(),
+        mechVerb: ctx.mech.verb, pickup: ctx.loot.pickupInReach(), stairsVerb: ctx.floor.stairsVerb,
+      });
+    } else if (!ctx) {
+      actVerb = (this.scene.get("TavernScene") as TavernSceneLike | undefined)?.actVerb?.() ?? null;
+    }
+    return { visible: inGame && !busy, mode, classKey: this.last?.classKey, actVerb };
   }
 
   // ── Data ───────────────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@
  * objective panel, and clear of the hotbar. Buttons are 76 by 72 game pixels: the 960x640 game is scaled to about 0.55
  * on a phone, which makes that about 42 by 40 CSS pixels.
  */
+import { resolveInteract } from "../game/interactArbiter";
 import type { TouchAction } from "../../touch";
 
 export const PAD_BTN_W = 76;
@@ -33,6 +34,21 @@ export interface PadButtonDef {
 }
 
 export type PadMode = "dungeon" | "tavern";
+
+/**
+ * What the one action button would do right now in the dungeon, in the same order E is resolved: the nearer of a chest
+ * and a mechanism, then something on the floor, then the stairs. Null when nothing is in reach (the button dims, but a
+ * tap still presses E, so anything unannounced, like a secret, still answers it).
+ */
+export function dungeonActVerb(i: {
+  chestDist: number; mechDist: number; mechVerb: string | null; pickup: boolean; stairsVerb: string | null;
+}): string | null {
+  const w = resolveInteract(i.chestDist, i.mechDist);
+  if (w === "chest") return "OPEN";
+  if (w === "mech") return i.mechVerb ? i.mechVerb.toUpperCase() : null;
+  if (i.pickup) return "TAKE";
+  return i.stairsVerb;
+}
 
 const DUNGEON: PadButtonDef[] = [
   { id: "attack", label: "ATTACK", action: "attack", col: 0, row: 0, hold: true, icon: "item_sword" },

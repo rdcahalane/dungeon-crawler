@@ -70,6 +70,7 @@ export class FloorController {
     this._eHeard = false;
     this._rHeard = false;
     if (rPress) this.explainRest();
+    this.stairsVerb = null;
     this.checkStairs(ePress);
     this.checkStairsUp(ePress);
   }
@@ -153,6 +154,9 @@ export class FloorController {
 
   // ── Stairs ────────────────────────────────────────────────────────────────
 
+  /** What E does on the stairs underfoot ("DOWN", "CLIMB"), or null. Read by the touch pad. */
+  stairsVerb: string | null = null;
+
   private checkStairs(ePress: boolean) {
     const ctx = this.ctx;
     const { tx, ty } = ctx.dungeon.stairsPos;
@@ -190,6 +194,7 @@ export class FloorController {
         }
         return;
       }
+      this.stairsVerb = 'DOWN';
       this.stairsDown(ePress, sx, sy);
     }
   }
@@ -201,7 +206,7 @@ export class FloorController {
     if (!ePress) {
       if (!this._stairsHinted) {
         this._stairsHinted = true;
-        ctx.status(`Stairs down. ${isTouchDevice() ? "Tap USE" : "Press E"} when you are ready to descend.`);
+        ctx.status(`Stairs down. ${isTouchDevice() ? "Tap DOWN" : "Press E"} when you are ready to descend.`);
       }
       return;
     }
@@ -217,7 +222,7 @@ export class FloorController {
     }
     this._stairsArmedUntil = now + STAIRS_CONFIRM_MS;
     ctx.floatText(sx, sy - 28, `DESCEND? ${useKeyLabel()}`, 0xffd166, 12);
-    ctx.status(`Descend to level ${ctx.currentFloor + 1}? ${isTouchDevice() ? "Tap USE" : "Press E"} to confirm`);
+    ctx.status(`Descend to level ${ctx.currentFloor + 1}? ${isTouchDevice() ? "Tap DOWN again" : "Press E"} to confirm`);
   }
 
   private checkStairsUp(ePress = false) {
@@ -234,12 +239,13 @@ export class FloorController {
         // Show rest dialog before leaving the dungeon (not again until the player steps off, after Esc)
         if (ctx.scene.time.now >= this._restBlockedUntil && !this._awaitStepOff) this.showRestDialog();
       } else {
+        this.stairsVerb = 'CLIMB';
         // Mid-dungeon ascent is a decision too: E climbs. Walking over the stairs (a click-to-move route can cross
         // them) used to take you up at once; the autopilot bounced between two floors that way.
         if (!ePress) {
           if (!this._upHinted) {
             this._upHinted = true;
-            ctx.status(`Stairs up to level ${ctx.currentFloor - 1}. ${isTouchDevice() ? 'Tap USE' : 'Press E'} to climb.`);
+            ctx.status(`Stairs up to level ${ctx.currentFloor - 1}. ${isTouchDevice() ? 'Tap CLIMB' : 'Press E'} to climb.`);
           }
           return;
         }

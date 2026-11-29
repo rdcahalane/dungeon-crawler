@@ -29,6 +29,8 @@ export interface PadState {
   visible: boolean;
   mode: PadMode;
   classKey?: string;
+  /** What the action button would do now ("OPEN", "TALK"); null dims it. Undefined keeps its own label. */
+  actVerb?: string | null;
 }
 
 interface View {
@@ -36,6 +38,9 @@ interface View {
   g: Phaser.GameObjects.Graphics;
   hit: Phaser.GameObjects.Rectangle;
   parts: Phaser.GameObjects.GameObject[];
+  text?: Phaser.GameObjects.BitmapText;
+  /** Nothing in reach for the action button: drawn fainter (a tap still goes through). */
+  dim?: boolean;
   down: boolean;
   release?: () => void;
   timer?: Phaser.Time.TimerEvent;
@@ -57,6 +62,17 @@ export class TouchPad {
     const sig = `${s.mode}|${s.classKey ?? ""}`;
     if (sig !== this.sig) { this.rebuild(s); this.sig = sig; }
     if (s.visible !== this.shown) this.setShown(s.visible);
+    if (s.actVerb !== undefined) this.showVerb(s.actVerb);
+  }
+
+  /** The action button names what it will do; with nothing in reach it reads USE and dims. */
+  private showVerb(verb: string | null): void {
+    const v = this.views.find((x) => x.def.id === "use");
+    if (!v?.text) return;
+    const text = verb ?? "USE";
+    const dim = verb === null;
+    if (v.text.text !== text) v.text.setText(text);
+    if (v.dim !== dim) { v.dim = dim; this.paint(v); }
   }
 
   destroy(): void {
@@ -95,11 +111,12 @@ export class TouchPad {
     const parts: Phaser.GameObjects.GameObject[] = [];
     const hasIcon = !!def.icon && scene.textures.exists(def.icon);
     if (hasIcon) parts.push(iconAt(scene, def.icon, r.x + r.w / 2, r.y + 25, 32).setDepth(DEPTH + 1));
-    parts.push(label(scene, r.x + r.w / 2, hasIcon ? r.y + r.h - 20 : r.y + r.h / 2, def.label, {
+    const text = label(scene, r.x + r.w / 2, hasIcon ? r.y + r.h - 20 : r.y + r.h / 2, def.label, {
       color: UI.white, ox: 0.5, oy: 0.5, depth: DEPTH + 1,
-    }));
+    });
+    parts.push(text);
     const hit = scene.add.rectangle(r.x, r.y, r.w, r.h, 0x000000, 0).setOrigin(0, 0).setDepth(DEPTH + 2).setInteractive();
-    const v: View = { def, g, hit, parts, down: false };
+    const v: View = { def, g, hit, parts, text, down: false };
     this.paint(v);
     hit.on("pointerdown", () => this.press(v));
     hit.on("pointerup", () => this.lift(v));
@@ -115,7 +132,7 @@ export class TouchPad {
     v.g.clear();
     if (v.down) drawBox(v.g, r.x, r.y, r.w, r.h, UI.slate, UI.white, UI.grey);
     else drawBox(v.g, r.x, r.y, r.w, r.h, UI.dusk, edge, UI.slate);
-    const a = v.down ? 1 : PAD_IDLE_ALPHA;
+    const a = v.down ? 1 : v.dim ? PAD_IDLE_ALPHA * 0.5 : PAD_IDLE_ALPHA;
     v.g.setAlpha(a);
     for (const p of v.parts) (p as Phaser.GameObjects.Image).setAlpha(v.down ? 1 : Math.min(1, a + 0.3));
   }

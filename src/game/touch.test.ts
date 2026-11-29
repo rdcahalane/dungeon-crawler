@@ -185,3 +185,18 @@ describe("panel close button on a touch screen", async () => {
     expect(hitsButton({ ...c, pad: 0 }, c.x - 10, c.y - 10)).toBe(false);
   });
 });
+
+describe("the action button's verb in the dungeon", async () => {
+  const { dungeonActVerb } = await import("./scenes/ui/touchPadLayout");
+  const none = { chestDist: Infinity, mechDist: Infinity, mechVerb: null, pickup: false, stairsVerb: null };
+  it("is null with nothing in reach", () => expect(dungeonActVerb(none)).toBeNull());
+  it("names the nearer of a chest and a mechanism", () => {
+    expect(dungeonActVerb({ ...none, chestDist: 10 })).toBe("OPEN");
+    expect(dungeonActVerb({ ...none, chestDist: 30, mechDist: 10, mechVerb: "pull" })).toBe("PULL");
+    expect(dungeonActVerb({ ...none, chestDist: 10, mechDist: 30, mechVerb: "pull" })).toBe("OPEN");
+  });
+  it("then something on the floor, then the stairs", () => {
+    expect(dungeonActVerb({ ...none, pickup: true, stairsVerb: "DOWN" })).toBe("TAKE");
+    expect(dungeonActVerb({ ...none, stairsVerb: "DOWN" })).toBe("DOWN");
+  });
+});

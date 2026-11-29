@@ -399,6 +399,13 @@ export class TavernScene extends Phaser.Scene {
     }
   }
 
+  /** What the touch pad's action button says here: who you would talk to. Across the room it walks you over, so it stays TALK. */
+  actVerb(): string | null {
+    if (this.questPanel || this._dungeonChoiceOpen) return null;
+    if (this.nearBoard && !this.nearInnkeeper) return "READ";
+    return "TALK";
+  }
+
   /** The patron within `reach` of a point, nearest first. */
   private patronAt(x: number, y: number, reach: number) {
     let best: (typeof this.patrons)[number] | undefined;

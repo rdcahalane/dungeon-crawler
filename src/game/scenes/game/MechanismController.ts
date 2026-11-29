@@ -64,6 +64,8 @@ export class MechanismController {
   private readIds = new Set<string>();
   private prompt?: Phaser.GameObjects.Text;
   private promptFor?: string;
+  /** The verb E would do on the mechanism in front of the player ("pull", "read"), or null. Read by the touch pad. */
+  verb: string | null = null;
   private banner?: Phaser.GameObjects.Container;
 
   constructor(protected ctx: GameContext) {}
@@ -446,6 +448,7 @@ export class MechanismController {
       at = pickInteractTarget(state, p.x / TILE_SIZE, p.y / TILE_SIZE, p.stats.facing);
       if (at) label = promptFor(at, state.rt[at.id], this.readIds.has(at.id), useKeyLabel());
     }
+    this.verb = label && at ? label.slice(label.indexOf(": ") + 2) : null;
     if (!label || !at) {
       this.prompt?.setVisible(false);
       this.promptFor = undefined;
