@@ -1,4 +1,4 @@
-import { isTouchDevice } from "../../touch";
+import { isTouchDevice, useKeyLabel } from "../../touch";
 import * as Phaser from "phaser";
 import type { PlayerStats } from "../../entities/Player";
 import type { SerializedFloor } from "../../systems/DungeonGenerator";
@@ -216,8 +216,8 @@ export class FloorController {
       return;
     }
     this._stairsArmedUntil = now + STAIRS_CONFIRM_MS;
-    ctx.floatText(sx, sy - 28, `DESCEND? E`, 0xffd166, 12);
-    ctx.status(`Descend to level ${ctx.currentFloor + 1}? E to confirm`);
+    ctx.floatText(sx, sy - 28, `DESCEND? ${useKeyLabel()}`, 0xffd166, 12);
+    ctx.status(`Descend to level ${ctx.currentFloor + 1}? ${isTouchDevice() ? "Tap USE" : "Press E"} to confirm`);
   }
 
   private checkStairsUp(ePress = false) {

@@ -3,6 +3,7 @@ import { TILE_SIZE, ChestTier, ChestState, TrapTypeKey } from "../constants";
 import { d100 } from "../rules";
 import { mathRng } from "../rules";
 import { LootTable, LootResult } from "../systems/LootTable";
+import { useKeyLabel } from "../touch";
 
 export interface ChestInteractResult {
   opened: boolean;
@@ -44,7 +45,7 @@ export class TreasureChest extends Phaser.GameObjects.Container {
     this._buildSprite();
 
     // "E to open" prompt
-    this.promptText = scene.add.text(0, -TILE_SIZE - 4, 'E: Open', {
+    this.promptText = scene.add.text(0, -TILE_SIZE - 4, `${useKeyLabel()}: Open`, {
       fontSize: '10px',
       color: '#ffffff',
       fontFamily: 'monospace',

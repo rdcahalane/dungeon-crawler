@@ -187,14 +187,15 @@ export function planInteract(
 }
 
 /** Short "E: ..." prompt for a nearby mechanism, or null when it should stay a surprise. */
-export function promptFor(s: MechanismSpec, r: MechRuntime, alreadyRead: boolean): string | null {
+export function promptFor(s: MechanismSpec, r: MechRuntime, alreadyRead: boolean, key = "E"): string | null {
+  const p = (verb: string) => `${key}: ${verb}`;
   switch (s.kind) {
-    case "inscription": return alreadyRead ? null : "E: read";
-    case "talking_face": return "E: speak";
-    case "statue_offering": return r.on ? null : "E: offer";
-    case "lever": return "E: pull";
-    case "riddle_door": return r.on ? null : "E: speak";
-    case "locked_door": return r.on ? null : "E: open";
+    case "inscription": return alreadyRead ? null : p("read");
+    case "talking_face": return p("speak");
+    case "statue_offering": return r.on ? null : p("offer");
+    case "lever": return p("pull");
+    case "riddle_door": return r.on ? null : p("speak");
+    case "locked_door": return r.on ? null : p("open");
     default: return null;
   }
 }

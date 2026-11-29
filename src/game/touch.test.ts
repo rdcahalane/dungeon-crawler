@@ -141,3 +141,31 @@ describe("pad layout", () => {
     expect(padButtons("tavern", "fighter").map((b) => b.id).sort()).toEqual(["menu", "use"]);
   });
 });
+
+describe("phone hints and the compact pad", () => {
+  it("names the USE button on touch and E on a keyboard", async () => {
+    const { useKeyLabel } = await import("./touch");
+    expect(useKeyLabel(true)).toBe("USE");
+    expect(useKeyLabel(false)).toBe("E");
+  });
+
+  it("mechanism prompts take the key label", async () => {
+    const { promptFor } = await import("./scenes/game/MechVerbs");
+    const lever = { kind: "lever" } as unknown as Parameters<typeof promptFor>[0];
+    const rt = { on: false } as unknown as Parameters<typeof promptFor>[1];
+    expect(promptFor(lever, rt, false)).toBe("E: pull");
+    expect(promptFor(lever, rt, false, "USE")).toBe("USE: pull");
+  });
+
+  it("compact keeps only the bottom row, and the toggle sits above the top visible row", async () => {
+    const { visibleInCompact, padToggleRect, PAD_TOGGLE_H, PAD_GAP } = await import("./scenes/ui/touchPadLayout");
+    const compact = padButtons("dungeon", "fighter").filter(visibleInCompact).map((b) => b.id).sort();
+    expect(compact).toEqual(["attack", "potion", "use"]);
+    const full = padToggleRect(false);
+    const small = padToggleRect(true);
+    expect(full.y + PAD_TOGGLE_H + PAD_GAP).toBe(padRect(0, 2).y);
+    expect(small.y + PAD_TOGGLE_H + PAD_GAP).toBe(padRect(0, 0).y);
+    expect(small.y).toBeGreaterThan(full.y);
+    expect(full.y).toBeGreaterThan(0);
+  });
+});

@@ -3,6 +3,10 @@ import { TILE_SIZE, TILE, MAP_WIDTH, MAP_HEIGHT, FOG_RADIUS, getFloorThemeIdx } 
 import type { GameContext } from "../../GameContext";
 import { ARCADE_ROOM_EVENTS } from "./RoomEventController";
 import { isFreeStanding } from "../../world/layouts";
+import { isTouchDevice } from "../../touch";
+
+/** Screen pixels the hero sits left of centre on a touch device, clear of the action pad. */
+const TOUCH_CAM_SHIFT = 110;
 
 /** Texture set per map style (see world/layouts.ts); halls keep the original tiles. */
 function tileKeys(layout: string | undefined, ti: number): { floor: string; wall: string; pillar: string | null } {
@@ -268,8 +272,12 @@ export class MapController {
 
   // ── Camera ────────────────────────────────────────────────────────────────
 
+  /** On a phone the action pad covers the lower right, so the camera keeps the hero left of centre. */
+  private touchCam = false;
+
   setupCamera() {
     const scene = this.ctx.scene;
+    this.touchCam = isTouchDevice();
     const totalW = MAP_WIDTH * TILE_SIZE;
     const totalH = MAP_HEIGHT * TILE_SIZE;
     scene.cameras.main.setBounds(0, 0, totalW, totalH);
@@ -296,6 +304,10 @@ export class MapController {
   /** Torch flicker, then fog reveal when the player crosses a tile. Same order as the old update loop. */
   update(curTx: number, curTy: number) {
     const player = this.ctx.player;
+    if (this.touchCam) {
+      const cam = this.ctx.scene.cameras.main;
+      cam.setFollowOffset(-TOUCH_CAM_SHIFT / (cam.zoom || 1), 0);
+    }
     // Torch glow flicker, sized to the light actually burning (a dead torch leaves a faint ember)
     const lit = player.hasLight();
     const k = Math.max(0.3, this.sightRadius / FOG_RADIUS);

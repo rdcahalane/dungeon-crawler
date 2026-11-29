@@ -10,7 +10,15 @@ import * as Phaser from "phaser";
 import { TAP_HOLD_MS, pressAction, tapAction } from "../../touch";
 import { UI, drawBox, iconAt, label } from "./theme";
 import { uiState } from "./uiState";
-import { padButtons, padRect, type PadButtonDef, type PadMode } from "./touchPadLayout";
+import {
+  PAD_IDLE_ALPHA, padButtons, padRect, padToggleRect, visibleInCompact, type PadButtonDef, type PadMode,
+} from "./touchPadLayout";
+
+const COMPACT_KEY = "dc-pad-compact";
+
+function loadCompact(): boolean {
+  try { return typeof localStorage !== "undefined" && localStorage.getItem(COMPACT_KEY) === "1"; } catch { return false; }
+}
 
 const DEPTH = 30;
 /** How often a held ATTACK presses again. The swing cooldown buffers the request, so this only has to be shorter. */
@@ -37,6 +45,9 @@ export class TouchPad {
   private views: View[] = [];
   private sig = "";
   private shown = false;
+  private compact = loadCompact();
+  private toggle?: { g: Phaser.GameObjects.Graphics; text: Phaser.GameObjects.BitmapText; hit: Phaser.GameObjects.Rectangle };
+  private mode: PadMode = "dungeon";
 
   constructor(private scene: Phaser.Scene, private state: () => PadState, private onMenu: () => void) {}
 
@@ -53,6 +64,11 @@ export class TouchPad {
   }
 
   private clear(): void {
+    if (this.toggle) {
+      this.toggle.g.destroy(); this.toggle.text.destroy(); this.toggle.hit.destroy();
+      uiState.setRect("pad-toggle", null);
+      this.toggle = undefined;
+    }
     for (const v of this.views) {
       this.releaseView(v);
       uiState.setRect(`pad-${v.def.id}`, null);
@@ -65,7 +81,9 @@ export class TouchPad {
 
   private rebuild(s: PadState): void {
     this.clear();
+    this.mode = s.mode;
     for (const def of padButtons(s.mode, s.classKey)) this.views.push(this.build(def));
+    if (s.mode === "dungeon") this.buildToggle();
     this.shown = true;
     this.setShown(s.visible);
   }
@@ -97,21 +115,60 @@ export class TouchPad {
     v.g.clear();
     if (v.down) drawBox(v.g, r.x, r.y, r.w, r.h, UI.slate, UI.white, UI.grey);
     else drawBox(v.g, r.x, r.y, r.w, r.h, UI.dusk, edge, UI.slate);
+    const a = v.down ? 1 : PAD_IDLE_ALPHA;
+    v.g.setAlpha(a);
+    for (const p of v.parts) (p as Phaser.GameObjects.Image).setAlpha(v.down ? 1 : Math.min(1, a + 0.3));
+  }
+
+  /** Is this button on screen right now (pad shown, and not folded away by compact mode)? */
+  private onScreen(v: View): boolean {
+    return this.shown && (this.mode !== "dungeon" || !this.compact || visibleInCompact(v.def));
+  }
+
+  private buildToggle(): void {
+    const { scene } = this;
+    const g = scene.add.graphics().setDepth(DEPTH);
+    const text = label(scene, 0, 0, "", { color: UI.white, ox: 0.5, oy: 0.5, depth: DEPTH + 1 });
+    const hit = scene.add.rectangle(0, 0, 10, 10, 0x000000, 0).setOrigin(0, 0).setDepth(DEPTH + 2).setInteractive();
+    hit.on("pointerdown", () => {
+      if (!this.shown || uiState.panelOpen) return;
+      this.compact = !this.compact;
+      try { localStorage.setItem(COMPACT_KEY, this.compact ? "1" : "0"); } catch { /* private mode */ }
+      this.setShown(true);
+    });
+    this.toggle = { g, text, hit };
+    this.layoutToggle();
+  }
+
+  private layoutToggle(): void {
+    const t = this.toggle;
+    if (!t) return;
+    const r = padToggleRect(this.compact);
+    t.g.clear();
+    drawBox(t.g, r.x, r.y, r.w, r.h, UI.dusk, UI.silver, UI.slate);
+    t.g.setAlpha(PAD_IDLE_ALPHA);
+    t.text.setText(this.compact ? "MORE" : "HIDE").setPosition(r.x + r.w / 2, r.y + r.h / 2);
+    t.hit.setPosition(r.x, r.y).setSize(r.w, r.h);
+    if (t.hit.input) t.hit.input.hitArea.setTo(0, 0, r.w, r.h);
+    t.g.setVisible(this.shown); t.text.setVisible(this.shown); t.hit.setVisible(this.shown);
+    uiState.setRect("pad-toggle", this.shown ? r : null);
   }
 
   private setShown(on: boolean): void {
     this.shown = on;
     for (const v of this.views) {
-      v.g.setVisible(on);
-      v.hit.setVisible(on);
-      for (const p of v.parts) (p as Phaser.GameObjects.Image).setVisible(on);
-      if (on) uiState.setRect(`pad-${v.def.id}`, padRect(v.def.col, v.def.row));
+      const vis = this.onScreen(v);
+      v.g.setVisible(vis);
+      v.hit.setVisible(vis);
+      for (const p of v.parts) (p as Phaser.GameObjects.Image).setVisible(vis);
+      if (vis) uiState.setRect(`pad-${v.def.id}`, padRect(v.def.col, v.def.row));
       else { this.releaseView(v); uiState.setRect(`pad-${v.def.id}`, null); }
     }
+    this.layoutToggle();
   }
 
   private press(v: View): void {
-    if (!this.shown || uiState.panelOpen || v.down) return;
+    if (!this.onScreen(v) || uiState.panelOpen || v.down) return;
     v.down = true;
     this.paint(v);
     const { action } = v.def;

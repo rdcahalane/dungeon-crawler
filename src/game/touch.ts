@@ -117,6 +117,11 @@ export function detectTouch(env: TouchEnv): boolean {
   return env.maxTouchPoints > 0 || env.coarsePointer;
 }
 
+/** What the on-screen hints call the interact key: the USE button on a touch device, E on a keyboard. */
+export function useKeyLabel(touch = isTouchDevice()): string {
+  return touch ? "USE" : "E";
+}
+
 export function isTouchDevice(): boolean {
   if (typeof window === "undefined") return false;
   let coarse = false;

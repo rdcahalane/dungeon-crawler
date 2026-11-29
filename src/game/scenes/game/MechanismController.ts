@@ -17,6 +17,7 @@ import {
   areaAt, listenEvent, pickInteractTarget, planInteract, probePlan, promptFor, searchEvent, spikeEvent, vaultAreas,
   type AreaDef,
 } from "./MechVerbs";
+import { useKeyLabel } from "../../touch";
 
 const MONSTER_CHECK_MS = 150;
 
@@ -443,7 +444,7 @@ export class MechanismController {
     let at: MechanismSpec | null = null;
     if (state && !this.busy) {
       at = pickInteractTarget(state, p.x / TILE_SIZE, p.y / TILE_SIZE, p.stats.facing);
-      if (at) label = promptFor(at, state.rt[at.id], this.readIds.has(at.id));
+      if (at) label = promptFor(at, state.rt[at.id], this.readIds.has(at.id), useKeyLabel());
     }
     if (!label || !at) {
       this.prompt?.setVisible(false);

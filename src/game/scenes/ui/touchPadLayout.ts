@@ -63,6 +63,22 @@ export function padButtons(mode: PadMode, classKey: string | undefined): PadButt
 
 export interface PadRect { x: number; y: number; w: number; h: number }
 
+/** Idle buttons are see-through so the room shows behind them; a pressed one is drawn solid. */
+export const PAD_IDLE_ALPHA = 0.55;
+export const PAD_TOGGLE_H = 26;
+
+/** Compact keeps only the bottom row (ATTACK, USE, DRINK) so most of the lower right shows the room. */
+export function visibleInCompact(def: PadButtonDef): boolean {
+  return def.row === 0;
+}
+
+/** The HIDE / MORE tab: sits just above the top visible row, right-aligned with the pad. */
+export function padToggleRect(compact: boolean, rows = PAD_ROWS, screenW = 960): PadRect {
+  const topRow = compact ? 0 : rows - 1;
+  const top = padRect(0, topRow, screenW).y;
+  return { x: screenW - PAD_RIGHT - PAD_BTN_W, y: top - PAD_GAP - PAD_TOGGLE_H, w: PAD_BTN_W, h: PAD_TOGGLE_H };
+}
+
 export function padRect(col: number, row: number, screenW = 960): PadRect {
   return {
     x: screenW - PAD_RIGHT - PAD_BTN_W - col * (PAD_BTN_W + PAD_GAP),

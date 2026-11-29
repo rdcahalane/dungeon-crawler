@@ -349,7 +349,7 @@ export class TavernScene extends Phaser.Scene {
     });
 
     // "[E] Quests" label below board
-    const questHint = tagText(this, bx, by + TILE_SIZE * 0.8, "[E] QUESTS", { size: 16, color: COL.cream, depth: 6, padX: 4, padY: 3 });
+    const questHint = tagText(this, bx, by + TILE_SIZE * 0.8, isTouchDevice() ? "TALK: QUESTS" : "[E] QUESTS", { size: 16, color: COL.cream, depth: 6, padX: 4, padY: 3 });
     this.tweens.add({
       targets: questHint, alpha: 0.4,
       duration: 1000, yoyo: true, repeat: -1,
