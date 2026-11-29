@@ -22,6 +22,8 @@ export interface SaveMeta {
   level: number;
   floor: number;
   updatedAt: string;
+  /** The character's class, for the save list's icon. Older server builds left it out. */
+  classKey?: string;
 }
 
 export interface LoadedSave {
@@ -142,7 +144,7 @@ export function createSaveStore(deps: SaveStoreDeps = {}) {
     const out: (SaveMeta | null)[] = Array(SAVE_SLOTS).fill(null);
     for (let slot = 1; slot <= SAVE_SLOTS; slot++) {
       const rec = readLocal(slot);
-      if (rec) out[slot - 1] = { slot, name: rec.name, level: rec.level, floor: rec.floor, updatedAt: rec.updatedAt };
+      if (rec) out[slot - 1] = { slot, name: rec.name, level: rec.level, floor: rec.floor, updatedAt: rec.updatedAt, classKey: rec.data.classKey };
     }
     return out;
   }

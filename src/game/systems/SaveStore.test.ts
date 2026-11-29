@@ -87,7 +87,7 @@ describe("SaveStore", () => {
     expect(loaded?.data.level).toBe(7);
     const listing = await store.listSaves();
     expect(listing).toMatchObject({ source: "local", loggedIn: false, unauthorized: true });
-    expect(listing.saves[3]).toMatchObject({ slot: 4, level: 7, floor: 5 });
+    expect(listing.saves[3]).toMatchObject({ slot: 4, level: 7, floor: 5, classKey: "wizard" });
     expect(listing.saves[3]!.name).toContain("Wizard");
     expect(listing.saves[0]).toBeNull();
   });

@@ -1,19 +1,11 @@
 import * as Phaser from "phaser";
-import { listSaves, loadGame } from "../systems/SaveStore";
+import { listSaves, loadGame, type SaveMeta } from "../systems/SaveStore";
 import { CLASS_COL, COL, asciiOnly, flatPanel, retroButton, uiText } from "../gfx/retroUi";
 import { narrator } from "../audio/Narrator";
 import { notifySoundChanged, onSoundChanged, soundLabels, toggleMusic, toggleSfx } from "../audio/soundSettings";
 import { graveyard, causePhrase, type FallenRecord } from "../systems/Graveyard";
 import { isTouchDevice } from "../touch";
 import { isNativeApp } from "../native";
-
-interface SaveMeta {
-  slot: number;
-  name: string;
-  level: number;
-  floor: number;
-  updatedAt: string;
-}
 
 type Mode = "title" | "slots" | "howto" | "fallen";
 
@@ -343,7 +335,7 @@ export class MainMenuScene extends Phaser.Scene {
       this.add2(uiText(this, x + slotW / 2 - 8, y - slotH / 2 + 8, `#${slot}`, { size: 8, color: COL.grey, originX: 1 }));
 
       if (save) {
-        const cls = this.detectClass(save.name);
+        const cls = save.classKey && save.classKey in CLASS_COL ? save.classKey : this.detectClass(save.name);
         this.add2(this.add.image(x - slotW / 2 + 36, y - 8, `player_${cls}`).setScale(1.5));
         this.add2(uiText(this, x - slotW / 2 + 72, y - 40, asciiOnly(save.name).toUpperCase().slice(0, 12), { size: 16, color: CLASS_COL[cls] }));
         const where = save.floor === 0 ? "TAVERN" : `FLOOR ${save.floor}`;
@@ -399,6 +391,7 @@ export class MainMenuScene extends Phaser.Scene {
     if (this.mode === "slots") this.show("slots");
   }
 
+  /** Fallback for a save listed without its class: guess from the name ("Cleric Lv 3"), else fighter. */
   private detectClass(saveName: string): string {
     const lower = saveName.toLowerCase();
     if (lower.includes("fighter")) return "fighter";
