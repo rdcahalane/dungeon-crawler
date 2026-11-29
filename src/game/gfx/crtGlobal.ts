@@ -1,19 +1,21 @@
 /**
  * Game-level CRT: applies the CRT post effect to every scene's main camera as
  * the scene is created, and toggles it with F2. The choice is stored in
- * localStorage (`dc-crt`, "1" or "0"; default on). WebGL only.
+ * localStorage (`dc-crt`, "1" or "0"; default on, off on touch screens where it blurs small text). WebGL only.
  */
 import * as Phaser from "phaser";
 import { disableCrt, enableCrt, registerCrtPipeline } from "./CrtPipeline";
+import { isTouchDevice } from "../touch";
 
 export const CRT_STORAGE_KEY = "dc-crt";
 
-/** Read the stored choice. Defaults to on when nothing is stored or storage is blocked. */
-export function readCrtPref(): boolean {
+/** Read the stored choice. With nothing stored (or storage blocked): on, except on a touch screen. */
+export function readCrtPref(touch = isTouchDevice()): boolean {
   try {
-    return globalThis.localStorage?.getItem(CRT_STORAGE_KEY) !== "0";
+    const raw = globalThis.localStorage?.getItem(CRT_STORAGE_KEY);
+    return raw ? raw !== "0" : !touch;
   } catch {
-    return true;
+    return !touch;
   }
 }
 

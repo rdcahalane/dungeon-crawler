@@ -15,6 +15,8 @@ class UiState {
   panelOpen = false;
   /** Keyboard movement keys are captured by an open panel (inventory, spellbook). */
   captureKeys = false;
+  /** Two fingers are zooming the world: they are not walking or attacking. */
+  pinching = false;
   private closedAt = -1e9;
   private rects = new Map<string, Rect>();
   hover: HoverInfo | null = null;
@@ -51,6 +53,7 @@ class UiState {
     this.rects.clear();
     this.hover = null;
     this.externalModal = false;
+    this.pinching = false;
   }
 }
 

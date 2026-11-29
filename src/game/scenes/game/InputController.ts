@@ -154,7 +154,7 @@ export class InputController {
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   private isBlocked(): boolean {
-    return uiState.isBlocking() || this.ctx.modalOpen === true;
+    return uiState.isBlocking() || uiState.pinching || this.ctx.modalOpen === true;
   }
 
   /** Cancel any click-to-move or chase and stop walking. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cssRectFor, sanitizeText } from "./domTextInput";
+import { cssRectFor, dockRect, sanitizeText } from "./domTextInput";
 
 describe("sanitizeText", () => {
   it("keeps allowed characters and cuts to length", () => {
@@ -17,5 +17,12 @@ describe("cssRectFor", () => {
     expect(r.top).toBeCloseTo(20 + 200 * 0.55);
     expect(r.width).toBeCloseTo(264);
     expect(r.height).toBeCloseTo(35.2);
+  });
+});
+
+describe("dockRect", () => {
+  it("centres the focused field at the top of the visible area, never wider than the screen", () => {
+    expect(dockRect({ left: 0, top: 100, width: 874 })).toEqual({ left: 257, top: 102, width: 360, height: 34 });
+    expect(dockRect({ left: 0, top: 0, width: 300 })).toEqual({ left: 12, top: 2, width: 276, height: 34 });
   });
 });

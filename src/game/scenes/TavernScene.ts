@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { attachZoomView } from "../view/zoomView";
 import { TILE_SIZE, TILE, TAVERN_W, TAVERN_H } from "../constants";
 import { Player, CharCreationData, PlayerStats } from "../entities/Player";
 import { saveGame, saveOnExit } from "../systems/SaveStore";
@@ -543,7 +544,10 @@ export class TavernScene extends Phaser.Scene {
     // comes out from under the HUD panels.
     this.cameras.main.setBounds(0, -120, totalW, totalH + 240);
     this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
-    // Zoom stays 1: a fractional zoom smears pixel art and shifts the screen-fixed panels.
+    attachZoomView(this, {
+      isBlocked: () => uiState.panelOpen || uiState.externalModal || !!this.questPanel || this._dungeonChoiceOpen,
+      onPinch: () => { this.pendingTalk = null; this.walker?.stop(); },
+    });
     // No fog - tavern is fully lit
   }
 
@@ -780,17 +784,12 @@ export class TavernScene extends Phaser.Scene {
     const topY = 108;
 
     // Tapping anywhere off the board closes it.
-    // The HUD's -/+ buttons zoom this camera, and a fixed object still scales with zoom about the screen
-    // centre. Cancel it so the board keeps its size and place at any zoom.
-    const z = this.cameras.main.zoom || 1;
-    const fix = (x: number, y: number) => [W / 2 + (x - W / 2) / z, H / 2 + (y - H / 2) / z] as const;
-    const backdrop = this.add.rectangle(W / 2, H / 2, W * 3, H * 3, 0x000000, 0.35) // oversized: covers the screen at any zoom
+    const backdrop = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.35)
       .setScrollFactor(0).setDepth(199).setInteractive();
     backdrop.on("pointerdown", () => this.closeAllPanels());
     this.questBackdrop = backdrop;
 
-    const [px, py] = fix(W / 2, topY + panelH / 2);
-    this.questPanel = this.add.container(px, py).setDepth(200).setScrollFactor(0).setScale(1 / z);
+    this.questPanel = this.add.container(W / 2, topY + panelH / 2).setDepth(200).setScrollFactor(0);
     const panel = this.questPanel;
 
     const bg = flatPanel(this, 0, 0, panelW, panelH, { fill: COL.ink, border: COL.brown, alpha: 0.97 }).setInteractive();
@@ -915,7 +914,7 @@ export class TavernScene extends Phaser.Scene {
     const s = this.playerStats;
     const deepestFloor = Math.max(...Object.keys(s.savedDungeons ?? {}).map(Number));
 
-    const dlg = this.add.container(W / 2, H / 2).setDepth(200).setScrollFactor(0).setScale(1 / (this.cameras.main.zoom || 1));
+    const dlg = this.add.container(W / 2, H / 2).setDepth(200).setScrollFactor(0);
     this._dungeonChoiceDialog = dlg;
 
     dlg.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.55));

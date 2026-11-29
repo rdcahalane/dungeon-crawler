@@ -421,13 +421,12 @@ export class MechanismController {
     }
   }
 
-  /** Screen-fixed (zoom-proof) subtle title that fades in and out. */
+  /** Screen-fixed subtle title that fades in and out. */
   private showBanner(name: string): void {
     const scene = this.ctx.scene;
     this.banner?.destroy();
-    const cam = scene.cameras.main;
     const c = scene.add.container(scene.scale.width / 2, scene.scale.height / 2)
-      .setScrollFactor(0).setDepth(120).setScale(1 / cam.zoom).setAlpha(0);
+      .setScrollFactor(0).setDepth(120).setAlpha(0);
     c.add(scene.add.text(0, -scene.scale.height / 2 + 64, name, {
       fontFamily: "monospace", fontSize: "20px", color: "#d9c58f", stroke: "#000", strokeThickness: 4,
     }).setOrigin(0.5));

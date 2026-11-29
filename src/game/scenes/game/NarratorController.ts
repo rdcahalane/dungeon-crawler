@@ -266,13 +266,12 @@ export class NarratorController {
 
   private build(item: NarrationItem): Phaser.GameObjects.Container {
     const scene = this.ctx.scene;
-    const cam = scene.cameras.main;
     const W = scene.scale.width;
     const H = scene.scale.height;
     // On a touch screen the right margin belongs to the action pad: the card takes the left margin instead.
     const left = isTouchDevice();
     const boxX = left ? RIGHT + BOX_W / 2 : W - RIGHT - BOX_W / 2;
-    const box = scene.add.container(boxX, H / 2).setScrollFactor(0).setDepth(DEPTH).setScale(1 / cam.zoom).setAlpha(0);
+    const box = scene.add.container(boxX, H / 2).setScrollFactor(0).setDepth(DEPTH).setAlpha(0);
     const inner = BOX_W - PAD * 2;
     const special = item.kind !== "room";
     const parts: Phaser.GameObjects.Text[] = [];

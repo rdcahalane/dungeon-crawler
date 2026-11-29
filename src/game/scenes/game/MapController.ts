@@ -1,4 +1,6 @@
 import * as Phaser from "phaser";
+import { applyZoom, attachZoomView } from "../../view/zoomView";
+import { uiState } from "../ui/uiState";
 import { TILE_SIZE, TILE, MAP_WIDTH, MAP_HEIGHT, FOG_RADIUS, getFloorThemeIdx } from "../../constants";
 import type { GameContext } from "../../GameContext";
 import { ARCADE_ROOM_EVENTS } from "./RoomEventController";
@@ -283,6 +285,8 @@ export class MapController {
     scene.cameras.main.setBounds(0, 0, totalW, totalH);
     scene.cameras.main.startFollow(this.ctx.player, true, 0.08, 0.08);
 
+    attachZoomView(scene, { isBlocked: () => uiState.panelOpen || this.ctx.modalOpen === true });
+
     scene.input.on("wheel", (_ptr: unknown, _objs: unknown, _dx: number, deltaY: number) => {
       this.adjustZoom(-deltaY * 0.001);
     });
@@ -294,9 +298,7 @@ export class MapController {
 
   private adjustZoom(delta: number) {
     const scene = this.ctx.scene;
-    const next = Phaser.Math.Clamp(scene.cameras.main.zoom + delta, 0.4, 2.5);
-    scene.cameras.main.setZoom(next);
-    scene.events.emit("hud:zoom", next);
+    applyZoom(scene, scene.cameras.main.zoom + delta);
   }
 
   // ── Per frame ─────────────────────────────────────────────────────────────

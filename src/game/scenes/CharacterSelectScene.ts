@@ -445,7 +445,6 @@ export class CharacterSelectScene extends Phaser.Scene {
       onCancel: () => this._goTo(2),
       enterHint: 'go',
     });
-    this._nameField.focus();
   }
 
   private _destroyNameField() {

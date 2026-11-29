@@ -111,14 +111,13 @@ export class MechDialog {
   private build(): void {
     const scene = this.ctx.scene;
     const req = this.req!;
-    const cam = scene.cameras.main;
     const W = scene.scale.width;
     const H = scene.scale.height;
-    // Everything is laid out around (0, 0) in a screen-fixed container that cancels the camera zoom.
+    // Everything is laid out around (0, 0) in a screen-fixed container (drawn by the camera that does not zoom).
     this.cx = W / 2;
     this.cy = this.touch && req.kind === "riddle" ? Math.round(H * 0.36) : H / 2;
     this.hits = [];
-    const box = scene.add.container(this.cx, this.cy).setScrollFactor(0).setDepth(DEPTH).setScale(1 / cam.zoom);
+    const box = scene.add.container(this.cx, this.cy).setScrollFactor(0).setDepth(DEPTH);
     this.box = box;
     box.add(scene.add.rectangle(0, 0, W * 4, H * 4, 0x000000, 0.55));
 
@@ -276,7 +275,6 @@ export class MechDialog {
       onCancel: () => this.cancel(),
       enterHint: "send",
     });
-    this.field.focus();
   }
 
   private refresh(): void {

@@ -90,27 +90,27 @@ export function isCrtEnabled(scene: Phaser.Scene): boolean {
   }
 }
 
-/** Apply the CRT to the scene's main camera. Returns false (no-op) on Canvas. */
+/** Apply the CRT to every camera of the scene. Returns false (no-op) on Canvas. */
 export function enableCrt(scene: Phaser.Scene, intensity = 1): boolean {
   try {
     const renderer = webglRenderer(scene);
     if (!renderer?.pipelines) return false;
     renderer.pipelines.addPostPipeline(CRT_KEY, CrtPipeline);
-    const cam = scene.cameras.main;
-    if (!isCrtEnabled(scene)) cam.setPostPipeline(CRT_KEY);
-    const found = cam.getPostPipeline(CRT_KEY);
-    const list = Array.isArray(found) ? found : [found];
-    for (const p of list) if (p instanceof CrtPipeline) p.intensity = intensity;
+    for (const cam of scene.cameras.cameras) {
+      const has = (): unknown[] => [cam.getPostPipeline(CRT_KEY)].flat().filter(Boolean);
+      if (has().length === 0) cam.setPostPipeline(CRT_KEY);
+      for (const p of has()) if (p instanceof CrtPipeline) p.intensity = intensity;
+    }
     return true;
   } catch {
     return false;
   }
 }
 
-/** Remove the CRT from the scene's main camera. */
+/** Remove the CRT from every camera of the scene. */
 export function disableCrt(scene: Phaser.Scene): void {
   try {
-    scene.cameras.main.removePostPipeline(CRT_KEY);
+    for (const cam of scene.cameras.cameras) cam.removePostPipeline(CRT_KEY);
   } catch {
     /* nothing to remove */
   }

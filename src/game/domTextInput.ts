@@ -4,7 +4,9 @@
  *
  * The field is nearly invisible (no text, no caret, no border) but it is a real element under the player's finger:
  * tapping the answer line focuses it directly, which is the one gesture iOS accepts for raising a keyboard.
- * `focus()` is also tried when the dialog opens, which Android usually allows.
+ * It is not focused when the dialog opens: on a landscape phone the keyboard hides nearly the whole screen.
+ * While it has focus it shows itself as a normal text box at the top of the visible area, because the keyboard
+ * covers the canvas and the player would otherwise type blind.
  */
 import { setTextEntry } from "./textEntry";
 
@@ -50,6 +52,19 @@ export function cssRectFor(
   };
 }
 
+/** Where the focused field sits: centred at the top of what the keyboard leaves visible. Pure. */
+export function dockRect(view: { left: number; top: number; width: number }): { left: number; top: number; width: number; height: number } {
+  const width = Math.min(360, Math.max(0, view.width - 24));
+  return { left: view.left + (view.width - width) / 2, top: view.top + 2, width, height: 34 };
+}
+
+const HIDDEN_LOOK: Partial<CSSStyleDeclaration> = {
+  border: "0", background: "transparent", color: "transparent", caretColor: "transparent", opacity: "0.02",
+};
+const DOCKED_LOOK: Partial<CSSStyleDeclaration> = {
+  border: "2px solid #4aa8ff", background: "#12101a", color: "#f4d35e", caretColor: "#f4d35e", opacity: "1",
+};
+
 export class DomTextField {
   readonly el: HTMLInputElement;
   private opts: TextFieldOptions;
@@ -71,14 +86,17 @@ export class DomTextField {
     // 16px or more keeps iOS from zooming the page when the field takes focus.
     Object.assign(el.style, {
       position: "fixed", zIndex: "2147483000", margin: "0", padding: "0", boxSizing: "border-box",
-      border: "0", outline: "none", background: "transparent", color: "transparent", caretColor: "transparent",
-      fontSize: "16px", opacity: "0.02",
+      outline: "none", fontSize: "18px", textAlign: "center", ...HIDDEN_LOOK,
     } satisfies Partial<CSSStyleDeclaration>);
     el.addEventListener("input", this.onInput);
     el.addEventListener("keydown", this.onKeydown);
+    el.addEventListener("focus", this.onFocus);
+    el.addEventListener("blur", this.onBlur);
     document.body.appendChild(el);
     window.addEventListener("resize", this.onResize);
     window.addEventListener("scroll", this.onResize, true);
+    window.visualViewport?.addEventListener("resize", this.onResize);
+    window.visualViewport?.addEventListener("scroll", this.onResize);
     this.place();
     setTextEntry(true);
   }
@@ -92,6 +110,7 @@ export class DomTextField {
   /** Re-place the field after the dialog moved or the page was resized. */
   place(rect?: FieldRect): void {
     if (rect) this.opts.rect = rect;
+    if (document.activeElement === this.el) { this.dock(); return; }
     const box = this.opts.canvas.getBoundingClientRect();
     const c = cssRectFor(this.opts.rect, box, this.opts.gameW, this.opts.gameH);
     Object.assign(this.el.style, {
@@ -103,11 +122,35 @@ export class DomTextField {
     try { this.el.focus({ preventScroll: true }); } catch { /* not focusable yet */ }
   }
 
+  private dock(): void {
+    const v = window.visualViewport;
+    const d = dockRect({ left: v?.offsetLeft ?? 0, top: v?.offsetTop ?? 0, width: v?.width ?? window.innerWidth });
+    Object.assign(this.el.style, {
+      left: `${d.left}px`, top: `${d.top}px`, width: `${d.width}px`, height: `${d.height}px`,
+    });
+  }
+
+  private onFocus = (): void => {
+    Object.assign(this.el.style, DOCKED_LOOK);
+    this.el.placeholder = "Type, then press enter";
+    this.dock();
+  };
+
+  private onBlur = (): void => {
+    Object.assign(this.el.style, HIDDEN_LOOK);
+    this.el.placeholder = "";
+    this.place();
+  };
+
   destroy(): void {
     this.el.removeEventListener("input", this.onInput);
     this.el.removeEventListener("keydown", this.onKeydown);
+    this.el.removeEventListener("focus", this.onFocus);
+    this.el.removeEventListener("blur", this.onBlur);
     window.removeEventListener("resize", this.onResize);
     window.removeEventListener("scroll", this.onResize, true);
+    window.visualViewport?.removeEventListener("resize", this.onResize);
+    window.visualViewport?.removeEventListener("scroll", this.onResize);
     this.el.blur();
     this.el.remove();
     setTextEntry(false);

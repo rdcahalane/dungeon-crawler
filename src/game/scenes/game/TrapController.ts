@@ -239,8 +239,10 @@ export class TrapController {
         if (sprite) sprite.setTint(0x448aff);
         // Click to search
         if (scene.input.activePointer.isDown) {
-          const clickTx = Math.floor(scene.input.activePointer.worldX / TILE_SIZE);
-          const clickTy = Math.floor(scene.input.activePointer.worldY / TILE_SIZE);
+          const ptr = scene.input.activePointer;
+          const at = scene.cameras.main.getWorldPoint(ptr.x, ptr.y);
+          const clickTx = Math.floor(at.x / TILE_SIZE);
+          const clickTy = Math.floor(at.y / TILE_SIZE);
           if (clickTx === stx && clickTy === sty) {
             this.revealSecretDoor(stx, sty, key);
           }

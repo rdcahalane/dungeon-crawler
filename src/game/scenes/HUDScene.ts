@@ -1,4 +1,6 @@
 import * as Phaser from "phaser";
+import { applyZoom } from "../view/zoomView";
+import { ZOOM_STEP } from "../view/zoom";
 import { SPELLS } from "../constants";
 import type { SpellKey, StatusEffect } from "../constants";
 import type { Quest, InventoryItem } from "../systems/QuestSystem";
@@ -149,8 +151,17 @@ export class HUDScene extends Phaser.Scene {
     return this.scene.get("GameScene") as GameSceneLike | undefined;
   }
 
+  /** The world the player is looking at: the tavern or the dungeon, running or paused behind a panel. */
+  private worldScene(): Phaser.Scene | undefined {
+    return ["TavernScene", "GameScene"]
+      .map((key) => this.scene.get(key))
+      .find((s) => !!s && (s.sys.isActive() || s.sys.isPaused()));
+  }
+
+  /** The dungeon's context, running or paused: a pause menu row resumes it and opens a panel before the resume lands. */
   private ctx(): GameContext | undefined {
-    return this.scene.isActive("GameScene") ? this.gameScene()?.gameContext : undefined;
+    const up = this.scene.isActive("GameScene") || this.scene.isPaused("GameScene");
+    return up ? this.gameScene()?.gameContext : undefined;
   }
 
   private player(): Player | undefined {
@@ -214,11 +225,8 @@ export class HUDScene extends Phaser.Scene {
 
   private buildButtons() {
     const zoom = (delta: number) => {
-      const game = this.gameScene();
-      if (!game?.cameras?.main) return;
-      const next = Phaser.Math.Clamp(game.cameras.main.zoom + delta, 0.4, 2.5);
-      game.cameras.main.setZoom(next);
-      setLabel(this.zoomLabel, `${Math.round(next * 100)}%`);
+      const world = this.worldScene();
+      if (world) applyZoom(world, world.cameras.main.zoom + delta);
     };
     // Bottom-right cluster, 16px text: zoom row at y 530, panel buttons at y 560, gold and torch below at 584.
     // On a touch screen the same buttons are a little taller (the touch pad ends at y 520 just above them).
@@ -227,8 +235,10 @@ export class HUDScene extends Phaser.Scene {
     const zh = t ? 30 : 26;
     const py = t ? 556 : 560;
     const ph = t ? 30 : 24;
-    this.button(776, zy, 32, zh, "-", () => zoom(-0.15), "zoom-");
-    this.button(920, zy, 32, zh, "+", () => zoom(0.15), "zoom+");
+    // Wider under a finger: 32 game pixels is under 20 on a phone.
+    const zw = t ? 56 : 32;
+    this.button(776, zy, zw, zh, "-", () => zoom(-ZOOM_STEP), "zoom-");
+    this.button(952 - zw, zy, zw, zh, "+", () => zoom(ZOOM_STEP), "zoom+");
     this.zoomLabel = label(this, 864, zy + zh / 2, "100%", { color: UI.grey, ox: 0.5, oy: 0.5, depth: 8 });
     this.button(776, py, 56, ph, "INV", () => this.toggle("inventory"), "btn-inv");
     this.button(836, py, 56, ph, "BOOK", () => this.toggle("spellbook"), "btn-book");
@@ -320,7 +330,8 @@ export class HUDScene extends Phaser.Scene {
     if (on) {
       narrator.stop();
       if (this.scene.isActive("GameScene")) this.scene.pause("GameScene");
-    } else if (this.scene.isPaused("GameScene")) {
+    } else if (this.scene.isActive("GameScene") || this.scene.isPaused("GameScene")) {
+      // Active counts too: `pause` is queued, so a menu closed on the frame it opened still reads as running.
       this.scene.resume("GameScene");
     }
   }
@@ -389,6 +400,9 @@ export class HUDScene extends Phaser.Scene {
 
   private onUpdate(d: HUDData) {
     this.last = d;
+    // The world camera opens at the saved zoom, which may not be 100%.
+    const zoom = this.worldScene()?.cameras.main.zoom;
+    if (zoom) setLabel(this.zoomLabel, `${Math.round(zoom * 100)}%`);
     const now = this.time.now;
     // Until the payload carries THAC0, AC and the torch, work them out from the player.
     const p = this.player();

@@ -129,8 +129,10 @@ export class SpellInputController {
     // A finger has no hover: the last place it touched is the hotbar button it just pressed. On a touch screen a spell
     // goes the way the character faces (the last move or swing), snapping to a monster near that line.
     const byFacing = isTouchDevice();
-    let ax = byFacing ? NaN : ptr.worldX;
-    let ay = byFacing ? NaN : ptr.worldY;
+    // The world camera, named: a second camera draws the screen-fixed popups, so `ptr.worldX` may be its.
+    const at = ctx.scene.cameras.main.getWorldPoint(ptr.x, ptr.y);
+    let ax = byFacing ? NaN : at.x;
+    let ay = byFacing ? NaN : at.y;
     if (!Number.isFinite(ax) || !Number.isFinite(ay)) { ax = p.x + p.stats.facing.x * TILE_SIZE * 3; ay = p.y + p.stats.facing.y * TILE_SIZE * 3; }
     const dx = ax - p.x;
     const dy = ay - p.y;

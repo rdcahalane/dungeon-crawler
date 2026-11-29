@@ -23,6 +23,8 @@ export abstract class PanelBase {
   protected g: Phaser.GameObjects.Graphics;
   protected buttons: Btn[] = [];
   private isOpen = false;
+  /** The game frame the panel opened on. The press that opened it is still being delivered then. */
+  private openedFrame = -1;
   /** Raw DOM keys, not the Phaser plugin: they work from the first frame, whatever has focus. */
   private keyHandler = (e: KeyboardEvent): void => {
     if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -58,6 +60,7 @@ export abstract class PanelBase {
   open(): void {
     if (this.isOpen) return;
     this.isOpen = true;
+    this.openedFrame = this.scene.game.loop.frame;
     this.root.setVisible(true);
     this.onOpen();
     this.render();
@@ -108,6 +111,9 @@ export abstract class PanelBase {
 
   private pointer(kind: "down" | "up" | "move", px: number, py: number): void {
     if (kind === "down") {
+      // A pad button opens a panel from its own pointerdown, and Phaser then hands the same press to the listener
+      // just added here. Acted on, it would count as a tap outside and close the panel at once.
+      if (this.scene.game.loop.frame === this.openedFrame) return;
       // Last first: the close button is added last, and its padding may overlap a neighbour.
       for (let i = this.buttons.length - 1; i >= 0; i--) {
         const b = this.buttons[i];
