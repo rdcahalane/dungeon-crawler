@@ -20,6 +20,7 @@ import { Minimap } from "./ui/Minimap";
 import { MenuPanel } from "./ui/MenuPanel";
 import { HelpPanel } from "./ui/HelpPanel";
 import { TouchPad, type PadState } from "./ui/TouchPad";
+import { StickView } from "./ui/StickView";
 import { dungeonActVerb } from "./ui/touchPadLayout";
 import { isTouchDevice } from "../touch";
 import { buildHotbar, isCasterClass, legacySpellSlots, type SpellSlotInfo } from "./ui/hotbar";
@@ -108,6 +109,7 @@ export class HUDScene extends Phaser.Scene {
   /** True while the menu or its help page holds the dungeon still (Esc or the touch MENU). */
   private pausedGame = false;
   private pad?: TouchPad;
+  private stickView?: StickView;
   private touch = false;
   private last?: HUDData;
   private cleanups: Array<() => void> = [];
@@ -137,6 +139,7 @@ export class HUDScene extends Phaser.Scene {
     this.minimap = new Minimap(this);
     this.buildButtons();
     if (this.touch) this.pad = new TouchPad(this, () => this.padState(), () => this.toggle("menu"));
+    this.stickView = new StickView(this);
 
     // I, B, M, Q and Esc ride a raw window listener, not the Phaser key plugin: that is how the mechanism lane reads keys,
     // it needs no focus on the canvas and it cannot be switched off by another scene's dialog.
@@ -144,6 +147,9 @@ export class HUDScene extends Phaser.Scene {
     this.cleanups.push(() => window.removeEventListener("keydown", this.onKeyDown));
 
     this.attachToGameScene();
+    // The web page moves its account button out from under the left thumb while a game is on (globals.css).
+    globalThis.document?.body.classList.add("dc-playing");
+    this.cleanups.push(() => globalThis.document?.body.classList.remove("dc-playing"));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
   }
 
@@ -207,6 +213,7 @@ export class HUDScene extends Phaser.Scene {
     this.minimap.destroy();
     this.hotbar.destroy();
     this.pad?.destroy();
+    this.stickView?.destroy();
     this.menu?.destroy();
     uiState.reset();
   }
@@ -446,6 +453,7 @@ export class HUDScene extends Phaser.Scene {
     this.target.update(uiState.hover);
     this.minimap.update(this.ctx(), now);
     this.pad?.update();
+    this.stickView?.update(uiState.isBlocking() ? null : uiState.stick);
     if (this.last) this.orb.update(this.last.hp, this.last.maxHp, now);
     // The game's own dialogs (riddles, offerings, boons, shrines, the rest choice) draw in the game scene, under this one:
     // fade the HUD while one is open so its panels and message log do not cover the dialog.

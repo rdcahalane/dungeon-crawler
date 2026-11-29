@@ -3,6 +3,7 @@ import * as Phaser from "phaser";
 import { TILE_SIZE, TILE, TRAP_TYPES, TrapTypeKey } from "../../constants";
 import type { GameContext } from "../../GameContext";
 import { SEARCH_MS, facingStep } from "./MechVerbs";
+import { uiState } from "../ui/uiState";
 
 /** Floors on which the legacy random tile traps deal half damage. */
 const TEACHING_FLOORS = 3;
@@ -223,7 +224,8 @@ export class TrapController {
       if (inRange) {
         if (sprite) sprite.setTint(0x448aff);
         // Click to search
-        if (scene.input.activePointer.isDown) {
+        // Not the joystick thumb: it rests on the map for a long time without meaning to search there.
+        if (scene.input.activePointer.isDown && scene.input.activePointer.id !== uiState.stickPointerId) {
           const ptr = scene.input.activePointer;
           const at = scene.cameras.main.getWorldPoint(ptr.x, ptr.y);
           const clickTx = Math.floor(at.x / TILE_SIZE);

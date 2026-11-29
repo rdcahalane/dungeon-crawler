@@ -2,6 +2,8 @@
  * Shared, Phaser-free UI state. `HUDScene` (a separate Phaser scene drawn over the game) writes it,
  * `InputController` (inside the game scene) reads it. Module level on purpose: both scenes live in one tab.
  */
+import type { StickView } from "./thumbStick";
+
 export interface Rect { x: number; y: number; w: number; h: number }
 
 /** What the pointer is hovering in the world, shown by the HUD at top center. */
@@ -19,6 +21,12 @@ class UiState {
   pinching = false;
   private closedAt = -1e9;
   private rects = new Map<string, Rect>();
+  /** Panels that only show things (the story card among them). A thumb may start the joystick on them; a tap on them still goes nowhere. */
+  private readonly seeThrough = new Set(["orb", "identity", "floor", "torch", "narration"]);
+  /** The thumb stick a world scene is steering with, for the HUD to draw. */
+  stick: StickView | null = null;
+  /** The finger that is walking with the stick: the pinch zoom and click-on-the-map checks leave it alone. */
+  stickPointerId: number | null = null;
   hover: HoverInfo | null = null;
   /** A modal owned by another scene (the tavern's shop, inn, notice board) is open: HUD hotkeys stand down. */
   externalModal = false;
@@ -46,6 +54,14 @@ class UiState {
     return false;
   }
 
+  /** Over something that takes the press for itself: any HUD rectangle that is not a see-through panel. */
+  isOverControl(x: number, y: number): boolean {
+    for (const [id, r] of this.rects) {
+      if (!this.seeThrough.has(id) && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return true;
+    }
+    return false;
+  }
+
   reset(): void {
     this.panelOpen = false;
     this.captureKeys = false;
@@ -54,6 +70,8 @@ class UiState {
     this.hover = null;
     this.externalModal = false;
     this.pinching = false;
+    this.stick = null;
+    this.stickPointerId = null;
   }
 }
 

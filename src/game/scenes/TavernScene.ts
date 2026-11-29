@@ -14,6 +14,8 @@ import { shopStock, type ShopEntry } from "../items";
 import { mathRng } from "../rules";
 import { uiState } from "./ui/uiState";
 import { TapWalker } from "./ui/TapWalker";
+import { ThumbStick } from "./ui/thumbStick";
+import { isOffCanvas, isPageControl } from "../offCanvas";
 import { isTouchDevice } from "../touch";
 import { patronLine } from "../world/patrons";
 import type { TavernHost } from "./ui/tavernHost";
@@ -110,8 +112,10 @@ export class TavernScene extends Phaser.Scene {
 
   // Tap to walk, and tap an NPC to walk up and talk.
   private walker?: TapWalker;
+  private stick = new ThumbStick();
   private pendingTalk: "inn" | "board" | null = null;
   private onTap?: (p: Phaser.Input.Pointer) => void;
+  private onOutside?: (p: Phaser.Input.Pointer) => void;
 
   private nearInnkeeper = false;
   private nearBoard = false;
@@ -171,7 +175,9 @@ export class TavernScene extends Phaser.Scene {
       resume.clear();
       uiState.externalModal = false;
       if (this.onTap) this.input.off("pointerdown", this.onTap);
-      this.onTap = undefined;
+      if (this.onOutside) this.input.off("pointerdownoutside", this.onOutside);
+      this.onTap = this.onOutside = undefined;
+      this.dropStick();
       this.walker?.stop();
     });
 
@@ -592,11 +598,13 @@ export class TavernScene extends Phaser.Scene {
     const hudBusy = uiState.isBlocking();
     uiState.externalModal = !!this.questPanel || this._dungeonChoiceOpen;
     if (hudBusy || uiState.externalModal) {
+      this.dropStick();
       this.walker?.stop();
       this.pendingTalk = null;
       (this.player.body as Phaser.Physics.Arcade.Body | null)?.setVelocity(0, 0);
     } else {
-      this.walker?.update();
+      if (uiState.pinching) this.dropStick();
+      this.updateWalking();
       this.player.update(delta);
     }
 
@@ -690,20 +698,58 @@ export class TavernScene extends Phaser.Scene {
     const walkable = (tx: number, ty: number): boolean =>
       tx >= 0 && ty >= 0 && tx < TAVERN_W && ty < TAVERN_H && TAVERN_TILES[ty][tx] !== W;
     this.walker = new TapWalker(this.player, walkable, TILE_SIZE);
+    this.stick.reset();
     this.onTap = (p: Phaser.Input.Pointer) => {
       if (p.rightButtonDown()) return;
       if (this._enteringDungeon || this._dungeonChoiceOpen || this.questPanel) return;
-      if (uiState.isBlocking() || uiState.externalModal || uiState.isOverUi(p.x, p.y)) return;
+      if (uiState.isBlocking() || uiState.externalModal || uiState.pinching) return;
+      // A thumb may start the joystick on a see-through panel; nothing else happens there.
+      const onPanel = uiState.isOverUi(p.x, p.y) || isOffCanvas(p.x, p.y, this.scale.width, this.scale.height);
+      if (p.wasTouch ? uiState.isOverControl(p.x, p.y) : onPanel) return;
       const w = this.cameras.main.getWorldPoint(p.x, p.y);
       const reach = TILE_SIZE * 1.25;
-      if (Phaser.Math.Distance.Between(w.x, w.y, this.innkeeperSprite.x, this.innkeeperSprite.y) < reach) { this.talkTo("inn"); return; }
-      if (Phaser.Math.Distance.Between(w.x, w.y, this.boardSprite.x, this.boardSprite.y) < reach) { this.talkTo("board"); return; }
-      const patron = this.patronAt(w.x, w.y, reach);
+      const near = (s: { x: number; y: number }) => Phaser.Math.Distance.Between(w.x, w.y, s.x, s.y) < reach;
+      const who = onPanel ? null : near(this.innkeeperSprite) ? "inn" : near(this.boardSprite) ? "board" : null;
+      const patron = onPanel || who ? null : this.patronAt(w.x, w.y, reach);
+      // A finger on the floor waits to be a tap or the joystick (`update`); one on somebody talks at once.
+      const role = p.wasTouch
+        ? this.stick.press(p, performance.now(), { acts: !!(who || patron), tappable: !onPanel, aim: w })
+        : null;
+      if (role === "gesture") return;
+      if (who) { this.talkTo(who); return; }
       if (patron) { this.pendingTalk = null; this.patronSpeak(patron); return; }
-      this.pendingTalk = null;
-      this.walker?.goTo(w.x, w.y);
+      if (role) return;
+      this.walkToPoint(w.x, w.y);
     };
     this.input.on("pointerdown", this.onTap);
+    // A thumb in the black bar beside the game can still work the joystick.
+    this.onOutside = (p: Phaser.Input.Pointer) => {
+      if (p.wasTouch && !isPageControl(p.downElement)) this.onTap?.(p);
+    };
+    this.input.on("pointerdownoutside", this.onOutside);
+  }
+
+  private walkToPoint(wx: number, wy: number) {
+    this.pendingTalk = null;
+    this.walker?.goTo(wx, wy);
+  }
+
+  /** The thumb joystick and finished taps, ahead of tap-to-walk. */
+  private updateWalking() {
+    const stick = this.stick.update(performance.now());
+    uiState.stick = this.stick.view();
+    uiState.stickPointerId = this.stick.pointerId;
+    if (stick.started) { this.walker?.stop(); this.pendingTalk = null; }
+    if (stick.engaged) { this.player.moveIntent = stick.dir; return; }
+    if (stick.ended) this.player.moveIntent = null;
+    for (const tap of stick.taps) this.walkToPoint(tap.x, tap.y);
+    this.walker?.update();
+  }
+
+  private dropStick() {
+    this.stick.reset();
+    uiState.stick = null;
+    uiState.stickPointerId = null;
   }
 
   /** Talk now when in reach, otherwise walk up first (the innkeeper is behind the bar: walk to the front of it). */

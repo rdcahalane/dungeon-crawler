@@ -7,6 +7,8 @@ import { isTouchDevice } from "../../touch";
 import { activateBeltSlot } from "../ui/panelHost";
 import { uiState } from "../ui/uiState";
 import { WorldPress } from "./worldPress";
+import { ThumbStick } from "../ui/thumbStick";
+import { isOffCanvas, isPageControl } from "../../offCanvas";
 
 /** Distance from the destination at which click-to-move stops. */
 const ARRIVE_PX = 6;
@@ -30,6 +32,8 @@ interface CastableSpells {
  *
  *  - Left click or hold on the ground: walk to the pointer (hold to keep following it).
  *  - Left click or hold on a monster: walk into melee range, face it, swing (hold to keep swinging).
+ *  - Touch: a tap walks or attacks as a click does, but dragging or holding a thumb on the floor brings up a joystick
+ *    (`thumbStick.ts`). While it walks, a second finger on a monster in reach swings at it.
  *  - Right click: cast spell slot 1 at the pointer, if the spell controller offers `castSlot`.
  *  - Keys 5 to 8: use the belt slot.
  * Click-to-move goes round a found trap; clicking the trap's own tile is how to step on it.
@@ -41,6 +45,10 @@ export class InputController {
   private holding = false;
   private pressed = false;
   private press = new WorldPress<Phaser.Input.Pointer>();
+  private stick = new ThumbStick();
+  /** A second finger on a monster while the stick walks. */
+  private strike = new WorldPress<Phaser.Input.Pointer>();
+  private struck: Enemy | null = null;
   private suppressHold = false;
   /** The ground tile of the latest press: the one found trap a walk may step onto. */
   private clicked = "";
@@ -64,9 +72,31 @@ export class InputController {
       if (!blocked) this.castAt(p);
       return;
     }
+    if (p.wasTouch) { this.onTouchDown(p); return; }
     if (blocked || !p.leftButtonDown()) return;
     this.press.take(p);
     this.pressed = true;
+  };
+
+  /** A finger on a monster acts at once. A finger on the floor waits to be a tap or the joystick. */
+  private onTouchDown(p: Phaser.Input.Pointer): void {
+    if (this.isBlocked() || uiState.isOverControl(p.x, p.y)) return;
+    const { width, height } = this.ctx.scene.scale;
+    const onPanel = uiState.isOverUi(p.x, p.y) || isOffCanvas(p.x, p.y, width, height);
+    this.ctx.scene.cameras.main.getWorldPoint(p.x, p.y, this.world);
+    const foe = onPanel ? null : this.enemyAt(this.world.x, this.world.y);
+    const role = this.stick.press(p, performance.now(), { acts: !!foe, tappable: !onPanel, aim: this.world });
+    if (role === "extra") {
+      if (foe) { this.strike.take(p); this.struck = foe; }
+    } else if (role === "tracked" && foe) {
+      this.press.take(p);
+      this.pressed = true;
+    }
+  }
+
+  /** A thumb in the black bar beside the game can still work the joystick. */
+  private onPointerOutside = (p: Phaser.Input.Pointer): void => {
+    if (p.wasTouch && !isPageControl(p.downElement)) this.onTouchDown(p);
   };
 
   constructor(protected ctx: GameContext) {}
@@ -84,6 +114,8 @@ export class InputController {
       this.beltKeys = [K.FIVE, K.SIX, K.SEVEN, K.EIGHT].map((c) => kb.addKey(c, true));
     }
     scene.input.on("pointerdown", this.onPointerDown);
+    scene.input.on("pointerdownoutside", this.onPointerOutside);
+    scene.events.on(Phaser.Scenes.Events.PAUSE, this.dropStick);
   }
 
   update(delta: number): void {
@@ -96,8 +128,9 @@ export class InputController {
 
     const ptr = scene.input.activePointer;
     const blocked = this.isBlocked();
-    this.updateHover(ptr, blocked);
+    this.updateHover(ptr, blocked || ptr.id === uiState.stickPointerId);
     if (blocked || player.stats.hp <= 0) {
+      this.dropStick();
       this.pressed = false;
       this.press.drop(); // a finger still down when a dialog or a pinch ends does not start walking
       this.stop();
@@ -111,12 +144,26 @@ export class InputController {
     });
 
     if (this.moveKeys.some((k) => k.isDown)) {
+      this.dropStick();
       this.suppressHold = this.press.held;
       this.pressed = false;
       this.stop();
       return;
     }
     if (!this.press.held) this.suppressHold = false;
+
+    const stick = this.stick.update(performance.now());
+    uiState.stick = this.stick.view();
+    uiState.stickPointerId = this.stick.pointerId;
+    if (stick.started) { this.press.drop(); this.pressed = false; this.stop(); }
+    if (stick.engaged) {
+      player.moveIntent = stick.dir;
+      this.swingAtStruck();
+      return;
+    }
+    if (stick.ended) player.moveIntent = null;
+    this.struck = null;
+    for (const tap of stick.taps) this.walkToTap(tap.x, tap.y);
 
     // Not the active pointer: that is whatever was touched last, the pad included.
     const aim = this.press.pointer;
@@ -157,6 +204,9 @@ export class InputController {
 
   destroy(): void {
     this.ctx.scene.input.off("pointerdown", this.onPointerDown);
+    this.ctx.scene.input.off("pointerdownoutside", this.onPointerOutside);
+    this.ctx.scene.events.off(Phaser.Scenes.Events.PAUSE, this.dropStick);
+    this.dropStick();
     this.press.drop();
     this.setKeyLock(false);
     uiState.hover = null;
@@ -167,6 +217,32 @@ export class InputController {
 
   private isBlocked(): boolean {
     return uiState.isBlocking() || uiState.pinching || this.ctx.modalOpen === true;
+  }
+
+  private dropStick = (): void => {
+    this.stick.reset();
+    this.strike.drop();
+    this.struck = null;
+    uiState.stick = null;
+    uiState.stickPointerId = null;
+    if (this.ctx.player) this.ctx.player.moveIntent = null;
+  };
+
+  /** A finished tap on the floor: walk there, the same as a click. */
+  private walkToTap(x: number, y: number): void {
+    this.target = null;
+    this.dest = { x, y };
+    this.clicked = `${Math.floor(x / TILE_SIZE)},${Math.floor(y / TILE_SIZE)}`;
+    this.warnedTrapBlock = false;
+  }
+
+  /** Swing at the monster under the second finger when it is in reach; holding keeps swinging. */
+  private swingAtStruck(): void {
+    const foe = this.struck;
+    if (!foe) return;
+    if (!foe.active || foe.hp <= 0) { this.struck = null; return; }
+    if (this.inMelee(foe)) this.ctx.player.attackRequested = true;
+    if (!this.strike.held) this.struck = null;
   }
 
   /** Cancel any click-to-move or chase and stop walking. */

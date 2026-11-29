@@ -35,6 +35,7 @@ export const HOW_TO_PLAY: ReadonlyArray<readonly [string, string]> = [
 
 /** The same list for a touch screen: buttons and taps, no keys. */
 export const HOW_TO_PLAY_TOUCH: ReadonlyArray<readonly [string, string]> = [
+  ["DRAG YOUR THUMB", "JOYSTICK: WALK ANY WAY"],
   ["TAP THE FLOOR", "WALK THERE"],
   ["TAP A MONSTER", "WALK UP AND ATTACK IT"],
   ["ATTACK BUTTON", "SWING (HOLD IT TO KEEP SWINGING)"],

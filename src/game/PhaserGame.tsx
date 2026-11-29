@@ -14,6 +14,7 @@ export default function PhaserGame() {
     let cancelled = false;
     let resizeObserver: ResizeObserver | undefined;
     let detachScaleListeners: (() => void) | undefined;
+    let stopFollowing: (() => void) | undefined;
     // iOS Safari pinch gestures ignore touch-action; stop them on the game box only.
     const box = containerRef.current;
     const stopGesture = (e: Event) => e.preventDefault();
@@ -31,6 +32,9 @@ export default function PhaserGame() {
         };
         const game = new Phaser.Game(config);
         gameRef.current = game;
+        void import("./offCanvas").then(({ followFingersOffCanvas }) => {
+          if (!cancelled) stopFollowing = followFingersOffCanvas(game);
+        });
         // Keys must work from the first frame, before anyone clicks: make the canvas focusable and focus it.
         const focusCanvas = () => {
           const canvas = game.canvas;
@@ -75,6 +79,7 @@ export default function PhaserGame() {
       box.removeEventListener("gesturestart", stopGesture);
       box.removeEventListener("gesturechange", stopGesture);
       detachScaleListeners?.();
+      stopFollowing?.();
       gameRef.current?.destroy(true);
       gameRef.current = null;
     };

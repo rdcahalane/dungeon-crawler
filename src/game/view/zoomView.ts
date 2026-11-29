@@ -38,7 +38,10 @@ export function attachZoomView(scene: Phaser.Scene, opts: { isBlocked: () => boo
     if (!opts.isBlocked()) {
       for (const p of scene.input.manager.pointers) {
         // A thumb on the pad or the hotbar is playing, not pinching.
-        if (p.isDown && p.wasTouch && !uiState.isOverUi(p.downX, p.downY)) fingers.push({ id: p.id, x: p.x, y: p.y });
+        // Nor is the thumb that is walking with the stick.
+        if (p.isDown && p.wasTouch && p.id !== uiState.stickPointerId && !uiState.isOverUi(p.downX, p.downY)) {
+          fingers.push({ id: p.id, x: p.x, y: p.y });
+        }
       }
     }
     const was = pinch.active;

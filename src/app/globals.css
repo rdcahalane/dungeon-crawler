@@ -306,7 +306,11 @@ body {
     padding: var(--st) var(--sr) var(--sb) var(--sl);
     background: #000;
     overflow: hidden;
-    touch-action: manipulation;
+    /* The black bars beside the game take the joystick thumb: no panning, selecting or long-press menus there. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
   .cabinet {
     max-width: none;
@@ -329,5 +333,12 @@ body {
   }
   .corner-bl {
     display: flex;
+  }
+  /* In a game both thumbs live in the lower corners: the account button goes to the top, between the panels. */
+  body.dc-playing .corner-bl {
+    top: max(4px, var(--st));
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
   }
 }
