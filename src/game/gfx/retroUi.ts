@@ -188,3 +188,17 @@ export function tagText(
   if (opts.depth !== undefined) c.setDepth(opts.depth);
   return c;
 }
+
+/**
+ * Pins a screen-fixed container's children to the screen too, so their tap areas match where they are drawn.
+ * A child keeps scrollFactor 1 for hit-testing even inside a scrollFactor-0 container, so taps land off by the
+ * camera's scroll. `Container.setScrollFactor(0, 0, true)` does not fix it: Phaser's SetAll skips any child whose
+ * scrollFactor is still the prototype default (it checks hasOwnProperty), which is every freshly made object.
+ */
+export function pinChildrenToScreen(container: Phaser.GameObjects.Container): void {
+  container.setScrollFactor(0);
+  for (const child of container.list) {
+    const c = child as unknown as { setScrollFactor?: (x: number, y?: number) => unknown };
+    c.setScrollFactor?.(0, 0);
+  }
+}

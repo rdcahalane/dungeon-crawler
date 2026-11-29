@@ -14,7 +14,7 @@ import { uiState } from "./ui/uiState";
 import { TapWalker } from "./ui/TapWalker";
 import { isTouchDevice } from "../touch";
 import type { TavernHost } from "./ui/tavernHost";
-import { COL, asciiOnly, flatPanel, retroButton, tagText, uiText } from "../gfx/retroUi";
+import { COL, asciiOnly, flatPanel, pinChildrenToScreen, retroButton, tagText, uiText } from "../gfx/retroUi";
 
 // -- Tavern tilemap ------------------------------------------------------------
 // W=wall  F=floor  S=stairs-down (dungeon portal)
@@ -826,10 +826,9 @@ export class TavernScene extends Phaser.Scene {
       }
     });
 
-    // Children of a fixed (scrollFactor 0) container still hit-test with the camera's scroll and zoom unless
-    // they are fixed too. Without this every tap target sat off its drawing by however far the tavern camera
-    // had moved, which on a phone (zoomed and scrolled) put CLOSE out of reach.
-    panel.setScrollFactor(0, 0, true);
+    // Without this every tap target sits off its drawing by however far the tavern camera has scrolled,
+    // which on a phone put the bottom row (NEXT, CLOSE) out of reach.
+    pinChildrenToScreen(panel);
   }
 
   private acceptQuest(quest: Quest) {
@@ -907,7 +906,7 @@ export class TavernScene extends Phaser.Scene {
     const closeBtn = retroButton(this, 0, 140, 200, 32, 'CLOSE (ESC)', () => this.closeDungeonChoice());
     dlg.add(closeBtn.box);
     dlg.add(closeBtn.label);
-    dlg.setScrollFactor(0, 0, true); // tap targets follow the drawing, not the camera (see openQuestBoard)
+    pinChildrenToScreen(dlg); // tap targets follow the drawing, not the camera (see openQuestBoard)
   }
 
   private closeDungeonChoice() {
