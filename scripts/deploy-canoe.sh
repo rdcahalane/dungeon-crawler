@@ -31,7 +31,7 @@ echo "[deploy] 5: smoke test"
 for i in $(seq 1 15); do
   ssh "$CANOE" "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/" | grep -q 200 && break; sleep 2
 done
-for p in / /login /manifest.webmanifest /api/auth/session; do
+for p in / /login /privacy /support /manifest.webmanifest /api/auth/session; do
   code=$(ssh "$CANOE" "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT$p")
   [ "$code" = 200 ] || { echo "FAILED: $p returned $code"; exit 1; }
 done

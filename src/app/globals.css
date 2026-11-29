@@ -342,3 +342,13 @@ body {
     transform: translateX(-50%);
   }
 }
+
+/* Text pages (privacy, support). Compact mode stops the document scrolling for the game's sake, so these scroll
+   inside their own full-screen box. */
+.doc-page {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}

@@ -10,14 +10,16 @@ export const metadata: Metadata = {
 // calls, and the website only stores what a player chooses to save to an account.
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10 leading-relaxed">
+    <main className="doc-page">
+      <div className="mx-auto max-w-2xl px-4 py-10 leading-relaxed">
       <h1 className="arcade-text text-[#f4c42c] text-xl mb-6">Dungeon Crawler: privacy</h1>
 
       <h2 className="text-lg text-[#fff08c] mt-6 mb-2">The iPhone, iPad and Android apps</h2>
       <p>
         The apps collect no data. They have no accounts, no ads, no analytics and no tracking, and they make no network
         requests. Your characters and settings are saved only on your device and are removed when you delete the app.
-        The narrator&apos;s voice is recorded and ships inside the app (any line without a recording uses your device&apos;s built-in text-to-speech); nothing you do in the game leaves the device.
+        Room descriptions are read aloud on your device, and nothing you do in the game leaves it. The privacy and
+        support buttons open this website in your browser.
       </p>
 
       <h2 className="text-lg text-[#fff08c] mt-6 mb-2">The website (dungeon.civops.io)</h2>
@@ -36,12 +38,16 @@ export default function PrivacyPage() {
         Questions or deletion requests: <a className="underline" href="mailto:privacy@civops.io">privacy@civops.io</a>
       </p>
 
-      <p className="mt-8 text-sm text-[#7d7890]">Last updated 16 November 2026.</p>
+      <p className="mt-8 text-sm text-[#7d7890]">Last updated 29 November 2026.</p>
       <p className="mt-4">
+        <Link href="/support" className="arcade-link">
+          Support
+        </Link>{" "}
         <Link href="/" className="arcade-link">
           Back to the game
         </Link>
       </p>
+      </div>
     </main>
   );
 }

@@ -6,8 +6,10 @@ import { notifySoundChanged, onSoundChanged, soundLabels, toggleMusic, toggleSfx
 import { graveyard, causePhrase, type FallenRecord } from "../systems/Graveyard";
 import { isTouchDevice } from "../touch";
 import { isNativeApp } from "../native";
+import { aboutLines } from "../aboutText";
+import { openExternal, PRIVACY_URL, SUPPORT_URL } from "../links";
 
-type Mode = "title" | "slots" | "howto" | "fallen";
+type Mode = "title" | "slots" | "howto" | "fallen" | "about";
 
 /** Entries on one page of the Hall of the Fallen (three 16px lines each). */
 const FALLEN_PER_PAGE = 5;
@@ -124,6 +126,7 @@ export class MainMenuScene extends Phaser.Scene {
     if (mode === "title") this.drawTitle();
     else if (mode === "slots") this.drawSlots();
     else if (mode === "fallen") this.drawFallen();
+    else if (mode === "about") this.drawAbout();
     else this.drawHowTo();
   }
 
@@ -198,12 +201,16 @@ export class MainMenuScene extends Phaser.Scene {
       }),
     );
 
-    const how = retroButton(this, cx - 130, 504, 240, 40, touch ? "HOW TO PLAY" : "HOW TO PLAY (H)", () => this.show("howto"), { size: 16 });
-    this.add2(how.box);
-    this.add2(how.label);
-    const fallen = retroButton(this, cx + 130, 504, 240, 40, touch ? "THE FALLEN" : "THE FALLEN (F)", () => this.openFallen(0), { size: 16 });
-    this.add2(fallen.box);
-    this.add2(fallen.label);
+    const pages: Array<[string, () => void]> = [
+      [touch ? "HOW TO PLAY" : "HOW TO PLAY (H)", () => this.show("howto")],
+      [touch ? "THE FALLEN" : "THE FALLEN (F)", () => this.openFallen(0)],
+      ["PRIVACY + HELP", () => this.show("about")],
+    ];
+    pages.forEach(([text, go], i) => {
+      const b = retroButton(this, cx + (i - 1) * 230, 504, 220, 40, text, go, { size: 16 });
+      this.add2(b.box);
+      this.add2(b.label);
+    });
 
     // Voice, music and effects switches in one row; N (all sound) is shown in the footer.
     const keys = !touch;
@@ -260,6 +267,28 @@ export class MainMenuScene extends Phaser.Scene {
         originY: 0.5,
       }),
     );
+    const back = retroButton(this, cx, height - 70, 200, 40, isTouchDevice() ? "BACK" : "BACK (ESC)", () => this.show("title"));
+    this.add2(back.box);
+    this.add2(back.label);
+  }
+
+  /** Both app stores require the privacy policy and a way to reach us from inside the game. */
+  private drawAbout() {
+    const { width, height } = this.scale;
+    const cx = width / 2;
+    this.add2(uiText(this, cx, 72, "PRIVACY AND HELP", { size: 32, color: COL.gold, originX: 0.5, originY: 0.5 }));
+    this.add2(flatPanel(this, cx, 272, 880, 292, { fill: COL.dusk, border: COL.slate }));
+    aboutLines(isNativeApp()).forEach((line, i) => {
+      if (line) this.add2(uiText(this, cx, 160 + i * 32, line, { size: 16, color: COL.silver, originX: 0.5, originY: 0.5 }));
+    });
+    const links: Array<[string, string]> = [["FULL PRIVACY POLICY", PRIVACY_URL], ["SUPPORT PAGE", SUPPORT_URL]];
+    links.forEach(([text, url], i) => {
+      // On release, so the browser opening cannot leave the game holding a pressed finger.
+      const b = retroButton(this, cx + (i ? 170 : -170), 472, 320, 48, text, () => {}, { size: 16 });
+      b.box.on("pointerup", () => openExternal(url));
+      this.add2(b.box);
+      this.add2(b.label);
+    });
     const back = retroButton(this, cx, height - 70, 200, 40, isTouchDevice() ? "BACK" : "BACK (ESC)", () => this.show("title"));
     this.add2(back.box);
     this.add2(back.label);
