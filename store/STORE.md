@@ -10,7 +10,7 @@ calls; saves stay on the device.
 | Name | Dungeon Crawler |
 | Subtitle (iOS, 30 chars) | The Tomb of the Hollow King |
 | Bundle / application id | `io.civops.dungeoncrawler` |
-| Version | 1.3 live (1.4 build 7 / versionCode 7 drafted, held) |
+| Version | 1.3 live (1.4 build 8 / versionCode 8 built and held; Play's draft still holds 7) |
 | Category | Games: Role Playing (secondary: Adventure) |
 | Price | Free |
 | Orientation | Landscape only, iPhone, iPad and Android phones/tablets |
@@ -113,9 +113,15 @@ Production release 1.4 (versionCode 7, iOS build 7), 2026-11-28, uploaded and br
 `visibilitychange`, Capacitor `pause`, `freeze`; checked on the emulator through Home plus force-stop) and the quest
 board fixed for small screens (paged 3 per page, two CLOSE buttons, tap outside to close; children pinned with
 `pinChildrenToScreen`, because `Container.setScrollFactor(0,0,true)` silently skips them). Still no recorded
-narration, so the voice moves to 1.5 (versionCode 8).
+narration, so the voice moves to 1.5 (versionCode 9).
+1.4 build 8 (versionCode 8), 2026-11-29, built from commit 1f39d20 and NOT uploaded to either store (still held):
+pinch and button zoom, the frozen touch MENU fix, and screen buttons no longer walking the hero (stairs DOWN, Marc's
+report). Files: `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-8.{aab,apk,ipa}`. The draft in Play's Publishing
+overview is still build 7: do NOT press "Start full rollout" on it; upload the build 8 AAB in its place first.
+Checked in the browser (touch events) and the iOS Simulator (zoom and held buttons; stairs only in the browser). Not
+tried on a physical phone or on Android.
 iOS: bundle id `io.civops.dungeoncrawler` registered through the API (3Z3XSQ8HAW, team A9473TZMF6). The signed
-1.4 (7) IPA is at `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-7.ipa`, built with the no-Xcode-window recipe (fourth-pool
+1.4 (8) IPA is at `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-8.ipa` (it replaces build 7), built with the no-Xcode-window recipe (fourth-pool
 memory `reference_ios_build_upload.md`: archive with `CODE_SIGNING_ALLOWED=NO`, `codesign -f -s -` with only
 application-identifier and team-identifier, `-exportArchive` under a clean PATH). Held, same as Android. Not uploaded yet: App Store Connect
 has no app record (the API cannot create one) and the web UI needs Ryan signed in. After the record exists:
