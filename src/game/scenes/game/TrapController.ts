@@ -17,7 +17,6 @@ const TEACHING_FLOORS = 3;
 export class TrapController {
   // ── Trap detection ─────────────────────────────────────────────────────────
   readonly detectedTraps = new Set<string>();
-  readonly warnedTrapKeys = new Set<string>();
   private trapOverlays = new Map<string, Phaser.GameObjects.Image>();
 
   // ── Secret door tracking (filled by MapController.buildTilemap) ────────────
@@ -97,7 +96,7 @@ export class TrapController {
 
     const msg = source === 'auto'
       ? `⚠ Trap detected: ${TRAP_TYPES[trapType].key} — ${isTouchDevice() ? 'tap DISARM' : 'press X'} to disarm`
-      : `⚠ Found a trap: ${TRAP_TYPES[trapType].key}`;
+      : `⚠ Found a trap: ${TRAP_TYPES[trapType].key} — step around it`;
     this.ctx.floatText(wx, wy - 20, '⚠ TRAP', 0xff1744, 11);
     this.ctx.status(msg);
   }
@@ -173,11 +172,8 @@ export class TrapController {
       if (roll >= dc) {
         // Disarm success
         this.trapMap.delete(key);
-        this.detectedTraps.delete(key);
-        this.warnedTrapKeys.delete(key);
         this.ctx.persist.triggeredTrapKeys.add(key); // mark as dealt with
-        this.trapOverlays.get(key)?.destroy();
-        this.trapOverlays.delete(key);
+        this.clearMark(key);
         const wx = tx * TILE_SIZE + TILE_SIZE / 2;
         const wy = ty * TILE_SIZE + TILE_SIZE / 2;
         this.ctx.floatText(wx, wy - 20, 'Disarmed!', 0x69f0ae, 12);
@@ -191,34 +187,13 @@ export class TrapController {
     }
   }
 
-  /** Called on the player's current tile — triggers if trap present. */
+  /** Called on the player's current tile — triggers if trap present, found or not. */
   private checkTrapTriggering(ptx: number, pty: number) {
-    const player = this.ctx.player;
     const trapKey = `${ptx},${pty}`;
     const trapType = this.trapMap.get(trapKey);
     if (!trapType) return;
-
-    // Detected traps: give +4 save bonus (player saw it coming)
-    const isDetected = this.detectedTraps.has(trapKey);
-    if (isDetected) {
-      if (!this.warnedTrapKeys.has(trapKey)) {
-        const msg = player.stats.classKey === 'thief'
-          ? `Known trap ahead. ${isTouchDevice() ? 'Tap DISARM' : 'Press X'} beside it to disarm, or route around it.`
-          : 'Known trap ahead. Route around it or risk another path.';
-        this.ctx.status(msg);
-        this.ctx.floatText(player.x, player.y - 34, 'TRAP AHEAD', 0xffd166, 11);
-        this.warnedTrapKeys.add(trapKey);
-      }
-      return;
-    }
-
-    this.triggerTrap(trapType, ptx, pty, trapKey, isDetected ? 4 : 0);
-
-    // Clean up detection overlay
-    this.detectedTraps.delete(trapKey);
-    this.warnedTrapKeys.delete(trapKey);
-    this.trapOverlays.get(trapKey)?.destroy();
-    this.trapOverlays.delete(trapKey);
+    // A found trap still bites; having seen it coming is worth +4 on the save.
+    this.triggerTrap(trapType, ptx, pty, trapKey, this.detectedTraps.has(trapKey) ? 4 : 0);
   }
 
   // ── Secret Doors ──────────────────────────────────────────────────────────
@@ -295,7 +270,7 @@ export class TrapController {
     const s = player.stats;
 
     this.trapMap.delete(mapKey);
-    this.warnedTrapKeys.delete(mapKey);
+    this.clearMark(mapKey); // a sprung trap loses its red X, however it was set off
     this.ctx.dungeon.tiles[ty][tx] = TILE.FLOOR;
     this.ctx.persist.triggeredTrapKeys.add(mapKey);
     this.ctx.bus.emit('trap_triggered', { type });
@@ -328,6 +303,13 @@ export class TrapController {
     else if (def.effect === 'SLOWED') player.addEffect('SLOWED', def.effectDuration ?? 4000);
 
     this.ctx.status(`${def.description} Failed save (${roll} vs DC ${def.dc})`);
+  }
+
+  /** Forgets a found trap and removes its red X. */
+  private clearMark(key: string) {
+    this.detectedTraps.delete(key);
+    this.trapOverlays.get(key)?.destroy();
+    this.trapOverlays.delete(key);
   }
 
   private doAlarmEffect() {

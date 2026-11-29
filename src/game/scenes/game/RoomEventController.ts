@@ -571,7 +571,7 @@ export class RoomEventController {
           found++;
         }
       }
-      ctx.status(found > 0 ? `Rune room: ${found} hazards revealed.` : 'Rune room: the floor hums, but seems safe.');
+      ctx.status(found > 0 ? `Rune room: ${found} hazards revealed. Step around the red marks.` : 'Rune room: the floor hums, but seems safe.');
     } else if (!this._triggeredRoomEvents.has(roomIdx) && room.type === 'vault') {
       this._triggeredRoomEvents.add(roomIdx);
       ctx.status("Vault found. Loot the hoard before you leave.");
