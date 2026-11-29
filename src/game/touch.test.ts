@@ -169,3 +169,19 @@ describe("phone hints and the compact pad", () => {
     expect(full.y).toBeGreaterThan(0);
   });
 });
+
+describe("panel close button on a touch screen", async () => {
+  const { closeButtonRect, hitsButton, TOUCH_CLOSE_PAD } = await import("./scenes/ui/closeButton");
+  const inv = { x: 40, y: 32, w: 880, h: 584 };
+  it("is wider and labelled CLOSE on touch, the small X with a mouse", () => {
+    expect(closeButtonRect(inv, true).text).toBe("CLOSE");
+    expect(closeButtonRect(inv, true).w).toBeGreaterThan(closeButtonRect(inv, false).w * 3);
+    expect(closeButtonRect(inv, false).text).toBe("X");
+  });
+  it("counts a near miss as a hit when padded", () => {
+    const c = { ...closeButtonRect(inv, true), pad: TOUCH_CLOSE_PAD };
+    expect(hitsButton(c, c.x - 10, c.y - 10)).toBe(true);
+    expect(hitsButton(c, c.x + c.w + 15, c.y + c.h + 15)).toBe(true);
+    expect(hitsButton({ ...c, pad: 0 }, c.x - 10, c.y - 10)).toBe(false);
+  });
+});

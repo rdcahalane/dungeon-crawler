@@ -13,6 +13,7 @@ import { mathRng } from "../rules";
 import { uiState } from "./ui/uiState";
 import { TapWalker } from "./ui/TapWalker";
 import { isTouchDevice } from "../touch";
+import { patronLine } from "../world/patrons";
 import type { TavernHost } from "./ui/tavernHost";
 import { COL, asciiOnly, flatPanel, pinChildrenToScreen, retroButton, tagText, uiText } from "../gfx/retroUi";
 
@@ -112,6 +113,8 @@ export class TavernScene extends Phaser.Scene {
 
   private nearInnkeeper = false;
   private nearBoard = false;
+  /** The patrons at the tables: tap one (or TALK beside one) and they say something in a speech bubble. */
+  private patrons: { name: string; x: number; y: number; said: number; bubble?: Phaser.GameObjects.Container; timer?: Phaser.Time.TimerEvent }[] = [];
   private nearEntrance = false;
 
   constructor() {
@@ -382,6 +385,7 @@ export class TavernScene extends Phaser.Scene {
       if (p.tint) sprite.setTint(p.tint);
 
       tagText(this, px, py - TILE_SIZE, p.name.toUpperCase(), { size: 16, color: COL.grey, depth: 6 });
+      this.patrons.push({ name: p.name, x: px, y: py, said: 0 });
 
       // Subtle idle breathing
       this.tweens.add({
@@ -393,6 +397,32 @@ export class TavernScene extends Phaser.Scene {
         ease: "Sine.easeInOut",
       });
     }
+  }
+
+  /** The patron within `reach` of a point, nearest first. */
+  private patronAt(x: number, y: number, reach: number) {
+    let best: (typeof this.patrons)[number] | undefined;
+    let bestD = reach;
+    for (const p of this.patrons) {
+      const d = Phaser.Math.Distance.Between(x, y, p.x, p.y);
+      if (d < bestD) { best = p; bestD = d; }
+    }
+    return best;
+  }
+
+  /** A patron says their next line in a bubble over their head for a few seconds. */
+  private patronSpeak(p: (typeof this.patrons)[number]) {
+    p.timer?.remove(false);
+    p.bubble?.destroy();
+    const text = patronLine(p.name, p.said++).toUpperCase();
+    // Under their feet (the top of the room sits under the HUD's corner boxes), kept inside the room's edges.
+    p.bubble = tagText(this, p.x, p.y + TILE_SIZE * 0.6, text, {
+      size: 16, color: COL.ink, fill: COL.cream, depth: 60, padX: 6, padY: 4, originY: 0,
+    });
+    const roomW = TAVERN_W * TILE_SIZE;
+    p.bubble.x = Phaser.Math.Clamp(p.bubble.x, 4, roomW - p.bubble.width - 4);
+    Sfx.play("ui_select");
+    p.timer = this.time.delayedCall(4500, () => { p.bubble?.destroy(); p.bubble = undefined; });
   }
 
   private spawnDecor() {
@@ -622,6 +652,14 @@ export class TavernScene extends Phaser.Scene {
         this.openInnkeeper();
       } else if (this.nearBoard) {
         this.openQuestBoard();
+      } else if (this.patronAt(this.player.x, this.player.y, TILE_SIZE * 2.5)) {
+        this.patronSpeak(this.patronAt(this.player.x, this.player.y, TILE_SIZE * 2.5)!);
+      } else if (isTouchDevice()) {
+        // TALK from across the room: walk up to whoever is nearer, then talk (a tap on the pad used to do nothing here).
+        const px = this.player.x, py = this.player.y;
+        const dInn = Phaser.Math.Distance.Between(px, py, this.innkeeperSprite.x, this.innkeeperSprite.y);
+        const dBoard = Phaser.Math.Distance.Between(px, py, this.boardSprite.x, this.boardSprite.y);
+        this.talkTo(dInn <= dBoard ? "inn" : "board");
       }
       // Portal entry is walk-on only (no E key needed)
     }
@@ -643,6 +681,8 @@ export class TavernScene extends Phaser.Scene {
       const reach = TILE_SIZE * 1.25;
       if (Phaser.Math.Distance.Between(w.x, w.y, this.innkeeperSprite.x, this.innkeeperSprite.y) < reach) { this.talkTo("inn"); return; }
       if (Phaser.Math.Distance.Between(w.x, w.y, this.boardSprite.x, this.boardSprite.y) < reach) { this.talkTo("board"); return; }
+      const patron = this.patronAt(w.x, w.y, reach);
+      if (patron) { this.pendingTalk = null; this.patronSpeak(patron); return; }
       this.pendingTalk = null;
       this.walker?.goTo(w.x, w.y);
     };

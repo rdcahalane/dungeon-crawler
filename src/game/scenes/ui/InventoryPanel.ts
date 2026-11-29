@@ -104,7 +104,7 @@ export class InventoryPanel extends PanelBase {
     this.buildSheet(inv);
     this.buildButtons();
     this.buildDetail(g, inv);
-    add(label(scene, 56, 584, isTouchDevice() ? "TAP A SLOT, THEN A BUTTON. DOUBLE TAP USES IT. X CLOSES." : "ARROWS MOVE  ENTER USE/EQUIP  D DROP  B BELT  V MOVE  I OR ESC CLOSE", { color: UI.grey }));
+    add(label(scene, 56, 584, isTouchDevice() ? "TAP SLOT, THEN BUTTON. DOUBLE TAP USES. TAP OUTSIDE TO CLOSE." : "ARROWS MOVE  ENTER USE/EQUIP  D DROP  B BELT  V MOVE  I OR ESC CLOSE", { color: UI.grey }));
   }
 
   private slotBox(

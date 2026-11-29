@@ -4,12 +4,16 @@
  */
 import * as Phaser from "phaser";
 import { drawBox, label, pointIn, SCREEN_H, SCREEN_W, UI } from "./theme";
+import { isTouchDevice } from "../../touch";
+import { closeButtonRect, hitsButton, TOUCH_CLOSE_PAD } from "./closeButton";
 
 export interface Btn {
   x: number; y: number; w: number; h: number;
   text: string;
   onClick: () => void;
   enabled?: boolean;
+  /** Extra hit area around the drawn box, for small targets a finger has to find. */
+  pad?: number;
 }
 
 export abstract class PanelBase {
@@ -87,7 +91,9 @@ export abstract class PanelBase {
     this.buttons = [];
     this.build();
     // close button, always last so it is on top
-    this.addButton(this.x + this.w - 32, this.y + 4, 24, 20, "X", () => this.onClose());
+    const touch = isTouchDevice();
+    const c = closeButtonRect(this, touch);
+    this.addButton(c.x, c.y, c.w, c.h, c.text, () => this.onClose()).pad = touch ? TOUCH_CLOSE_PAD : 0;
   }
 
   protected onOpen(): void { /* hook */ }
@@ -102,9 +108,13 @@ export abstract class PanelBase {
 
   private pointer(kind: "down" | "up" | "move", px: number, py: number): void {
     if (kind === "down") {
-      for (const b of this.buttons) {
-        if (b.enabled !== false && pointIn(b, px, py)) { b.onClick(); return; }
+      // Last first: the close button is added last, and its padding may overlap a neighbour.
+      for (let i = this.buttons.length - 1; i >= 0; i--) {
+        const b = this.buttons[i];
+        if (b.enabled !== false && hitsButton(b, px, py)) { b.onClick(); return; }
       }
+      // On a touch screen a tap on the dimmed backdrop outside the panel closes it.
+      if (isTouchDevice() && !pointIn(this, px, py)) { this.onClose(); return; }
     }
     this.onPointer(kind, px, py);
   }
