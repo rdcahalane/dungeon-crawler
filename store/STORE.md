@@ -10,7 +10,7 @@ calls; saves stay on the device.
 | Name | Dungeon Crawler |
 | Subtitle (iOS, 30 chars) | The Tomb of the Hollow King |
 | Bundle / application id | `io.civops.dungeoncrawler` |
-| Version | 1.4 (build 7 / versionCode 7) |
+| Version | 1.3 live (1.4 build 7 / versionCode 7 drafted, held) |
 | Category | Games: Role Playing (secondary: Adventure) |
 | Price | Free |
 | Orientation | Landscape only, iPhone, iPad and Android phones/tablets |
@@ -108,7 +108,7 @@ build 6) with the clips, uploaded by hand or with the clips made smaller.
 Production release 1.3 (versionCode 6, iOS build 6), 2026-11-17, sent the same day at Ryan's request, restarting
 1.2's review: the wizard buff (Magic Dart 1d6, d6 hit die). Still no recorded narration (same reason as 1.2), so the
 voice moves to 1.4 (versionCode 7).
-Production release 1.4 (versionCode 7, iOS build 7), 2026-11-28, sent to Google review the same day: phone saves
+Production release 1.4 (versionCode 7, iOS build 7), 2026-11-28, uploaded and briefly sent to review, then pulled back the same night on Ryan's word ("not ready for full submission yet"): it sits in Play's Publishing overview under "Changes not yet submitted" (Start full rollout), not in review. Sending it is one click there when Ryan says. Contents: phone saves
 (saved on character creation, quest accept, and whenever the app is backgrounded or closed: `pagehide`,
 `visibilitychange`, Capacitor `pause`, `freeze`; checked on the emulator through Home plus force-stop) and the quest
 board fixed for small screens (paged 3 per page, two CLOSE buttons, tap outside to close; children pinned with
@@ -117,7 +117,7 @@ narration, so the voice moves to 1.5 (versionCode 8).
 iOS: bundle id `io.civops.dungeoncrawler` registered through the API (3Z3XSQ8HAW, team A9473TZMF6). The signed
 1.4 (7) IPA is at `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-7.ipa`, built with the no-Xcode-window recipe (fourth-pool
 memory `reference_ios_build_upload.md`: archive with `CODE_SIGNING_ALLOWED=NO`, `codesign -f -s -` with only
-application-identifier and team-identifier, `-exportArchive` under a clean PATH). Not uploaded yet: App Store Connect
+application-identifier and team-identifier, `-exportArchive` under a clean PATH). Held, same as Android. Not uploaded yet: App Store Connect
 has no app record (the API cannot create one) and the web UI needs Ryan signed in. After the record exists:
 `env PATH=/usr/bin:/bin:/usr/sbin:/sbin xcrun altool --upload-app -f <ipa> -t ios --apiKey 34S5VDDQP5 --apiIssuer 0a351dd0-2565-4af9-8797-06ba0e32f8b1`.
 Build releases from a clean worktree at a pushed commit (`git worktree add`, `cp -cR node_modules`, copy
