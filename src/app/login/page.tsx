@@ -13,6 +13,7 @@ export default function LoginPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -97,6 +98,17 @@ export default function LoginPage() {
             {loading ? "..." : mode === "login" ? "Sign in" : "Create account"}
           </button>
         </form>
+
+        {forgot ? (
+          <p className="text-center text-[#b8b4c8]">
+            The game cannot email passwords yet. Ask the person who runs it for a reset link: it lets you choose a
+            new password and keeps your saves.
+          </p>
+        ) : (
+          <p className="text-center">
+            <button onClick={() => setForgot(true)} className="arcade-link">Forgot password?</button>
+          </p>
+        )}
 
         <p className="text-center text-[#7d7890]">
           {mode === "login" ? (
