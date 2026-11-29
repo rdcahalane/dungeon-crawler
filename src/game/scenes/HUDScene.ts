@@ -18,6 +18,7 @@ import { InnkeeperPanel } from "./ui/InnkeeperPanel";
 import type { TavernHost } from "./ui/tavernHost";
 import { Minimap } from "./ui/Minimap";
 import { MenuPanel } from "./ui/MenuPanel";
+import { HelpPanel } from "./ui/HelpPanel";
 import { TouchPad, type PadState } from "./ui/TouchPad";
 import { dungeonActVerb } from "./ui/touchPadLayout";
 import { isTouchDevice } from "../touch";
@@ -81,7 +82,7 @@ export interface HUDData {
 interface GameSceneLike extends Phaser.Scene { gameContext?: GameContext; gameEvents?: GameEventBus }
 interface TavernSceneLike extends Phaser.Scene { player?: Player; actVerb?: () => string | null }
 
-type Panel = "inventory" | "spellbook" | "quest" | "shop" | "inn" | "menu";
+type Panel = "inventory" | "spellbook" | "quest" | "shop" | "inn" | "menu" | "help";
 
 export class HUDScene extends Phaser.Scene {
   /** True while a HUD panel is open (or just closed): the game ignores clicks then. */
@@ -103,7 +104,8 @@ export class HUDScene extends Phaser.Scene {
   private shop?: ShopPanel;
   private innkeeper?: InnkeeperPanel;
   private menu?: MenuPanel;
-  /** True while the menu holds the dungeon still (Esc or the touch MENU). */
+  private help?: HelpPanel;
+  /** True while the menu or its help page holds the dungeon still (Esc or the touch MENU). */
   private pausedGame = false;
   private pad?: TouchPad;
   private touch = false;
@@ -118,7 +120,7 @@ export class HUDScene extends Phaser.Scene {
     uiState.reset();
     registerRetroFont(this);
     this.last = undefined;
-    this.inv = this.book = this.quest = this.shop = this.innkeeper = this.menu = undefined;
+    this.inv = this.book = this.quest = this.shop = this.innkeeper = this.menu = this.help = undefined;
     this.pad = undefined;
     this.touch = isTouchDevice();
     // Mouse plus one pointer is all Phaser tracks by default. A held ATTACK finger and a walking finger need three.
@@ -276,9 +278,15 @@ export class HUDScene extends Phaser.Scene {
         openInventory: () => this.toggle("inventory"),
         openSpellbook: () => this.toggle("spellbook"),
         openMap: () => this.toggleMap(),
+        openHelp: () => this.toggle("help"),
         close: () => this.close("menu"),
       });
       this.menu.open();
+      this.setPaused(true);
+    } else if (panel === "help") {
+      this.help?.destroy();
+      this.help = new HelpPanel(this, () => this.close("help"));
+      this.help.open();
       this.setPaused(true);
     } else if (panel === "quest") {
       this.quest = new QuestPanel(this, this.last?.activeQuests ?? [], this.last?.completedQuests ?? [], () => this.close("quest"));
@@ -306,6 +314,7 @@ export class HUDScene extends Phaser.Scene {
       case "shop": return !!this.shop?.opened;
       case "inn": return !!this.innkeeper?.opened;
       case "menu": return !!this.menu?.opened;
+      case "help": return !!this.help?.opened;
       default: return !!this.quest;
     }
   }
@@ -317,6 +326,7 @@ export class HUDScene extends Phaser.Scene {
     else if (panel === "shop") this.shop?.close();
     else if (panel === "inn") this.innkeeper?.close();
     else if (panel === "menu") { this.menu?.close(); this.setPaused(false); }
+    else if (panel === "help") { this.help?.close(); this.setPaused(false); }
     else { this.quest?.destroy(); this.quest = undefined; }
     uiState.setPanel(false);
     this.gameScene()?.gameEvents?.emit("ui_close", { panel });
@@ -329,7 +339,8 @@ export class HUDScene extends Phaser.Scene {
     Sfx.setPaused(on);
     if (on) {
       narrator.stop();
-      if (this.scene.isActive("GameScene")) this.scene.pause("GameScene");
+      // Paused counts: the menu row for help resumes and pauses again before either has landed.
+      if (this.scene.isActive("GameScene") || this.scene.isPaused("GameScene")) this.scene.pause("GameScene");
     } else if (this.scene.isActive("GameScene") || this.scene.isPaused("GameScene")) {
       // Active counts too: `pause` is queued, so a menu closed on the frame it opened still reads as running.
       this.scene.resume("GameScene");
@@ -337,7 +348,7 @@ export class HUDScene extends Phaser.Scene {
   }
 
   private closeAll() {
-    for (const p of ["inventory", "spellbook", "quest", "shop", "inn", "menu"] as Panel[]) this.close(p);
+    for (const p of ["inventory", "spellbook", "quest", "shop", "inn", "menu", "help"] as Panel[]) this.close(p);
   }
 
   /** The tavern asks for its innkeeper dialog or the shop (`TavernScene` calls this). */

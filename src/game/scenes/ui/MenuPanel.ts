@@ -16,6 +16,7 @@ export interface MenuHooks {
   openInventory(): void;
   openSpellbook(): void;
   openMap(): void;
+  openHelp(): void;
   close(): void;
 }
 
@@ -23,7 +24,7 @@ const ROW_H = 40;
 
 export class MenuPanel extends PanelBase {
   constructor(scene: Phaser.Scene, private hooks: MenuHooks) {
-    super(scene, 280, 70, 400, 500, "PAUSED", UI.silver, () => hooks.close());
+    super(scene, 280, 50, 400, 540, "PAUSED", UI.silver, () => hooks.close());
   }
 
   protected build(): void {
@@ -39,6 +40,7 @@ export class MenuPanel extends PanelBase {
     const later = (a: TouchAction): void => { window.setTimeout(() => tapAction(a), CLOSE_GRACE_MS + TAP_HOLD_MS); };
 
     row("RESUME", true, () => undefined);
+    row("HOW TO PLAY", true, () => h.openHelp());
     row("INVENTORY", true, () => h.openInventory());
     row("SPELLBOOK", h.hasSpellbook, () => h.openSpellbook());
     row("MAP", h.inDungeon, () => h.openMap());

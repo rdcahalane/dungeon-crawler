@@ -25,7 +25,9 @@ export const HOW_TO_PLAY: ReadonlyArray<readonly [string, string]> = [
   ["L", "LISTEN AT A DOOR"],
   ["E", "INTERACT. STAIRS: E TO CLIMB, E TWICE TO DESCEND"],
   ["R", "MAKE CAMP IN THE CAMP ROOM (COSTS A RATION)"],
-  ["I", "INVENTORY AND EQUIPMENT"],
+  ["I / B / M", "INVENTORY / SPELLBOOK / MAP"],
+  ["X", "DISARM A FOUND TRAP BESIDE YOU (THIEF)"],
+  ["ESC", "PAUSE MENU"],
   ["F2", "CRT SCANLINES ON OR OFF"],
   ["N / J / K", "ALL SOUND / MUSIC / SOUND EFFECTS ON OR OFF"],
   ["V / Z", "NARRATOR VOICE ON OR OFF / HEAR IT AGAIN"],
@@ -42,6 +44,7 @@ export const HOW_TO_PLAY_TOUCH: ReadonlyArray<readonly [string, string]> = [
   ["SEARCH", "SEARCH THE NEARBY WALLS AND FLOOR"],
   ["POLE", "PROBE TWO TILES AHEAD WITH THE TEN-FOOT POLE"],
   ["LISTEN", "LISTEN AT A DOOR"],
+  ["DISARM", "REMOVE A TRAP BESIDE YOU (THIEF)"],
   ["USE", "INTERACT. STAIRS: USE TO CLIMB, TWICE TO DESCEND"],
   ["CAMP", "MAKE CAMP IN THE CAMP ROOM (COSTS A RATION)"],
   ["MENU", "PACK, SPELLBOOK, MAP, MUSIC, EFFECTS, VOICE"],
@@ -244,7 +247,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.add2(uiText(this, cx, 72, "HOW TO PLAY", { size: 32, color: COL.gold, originX: 0.5, originY: 0.5 }));
     this.add2(flatPanel(this, cx, 316, 880, 380, { fill: COL.dusk, border: COL.slate }));
     (isTouchDevice() ? HOW_TO_PLAY_TOUCH : HOW_TO_PLAY).forEach(([keys, what], i) => {
-      const y = 138 + i * 28;
+      const y = 138 + i * 24;
       this.add2(uiText(this, 60, y, keys, { size: 16, color: COL.gold }));
       this.add2(uiText(this, 290, y, what, { size: 16, color: COL.silver }));
     });

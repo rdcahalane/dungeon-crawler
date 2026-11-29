@@ -562,16 +562,7 @@ export class RoomEventController {
       this.startRoomChallenge(roomIdx);
     } else if (!this._triggeredRoomEvents.has(roomIdx) && room.type === 'trap_corridor') {
       this._triggeredRoomEvents.add(roomIdx);
-      let found = 0;
-      for (const trap of ctx.dungeon.traps) {
-        const key = `${trap.tx},${trap.ty}`;
-        if (ctx.persist.triggeredTrapKeys.has(key) || ctx.traps.detectedTraps.has(key)) continue;
-        if (trap.tx >= room.x && trap.tx < room.x + room.w && trap.ty >= room.y && trap.ty < room.y + room.h) {
-          ctx.traps.detectTrap(key, trap.tx, trap.ty, trap.type, 'search');
-          found++;
-        }
-      }
-      ctx.status(found > 0 ? `Rune room: ${found} hazards revealed. Step around the red marks.` : 'Rune room: the floor hums, but seems safe.');
+      this.enterRuneRoom(roomIdx);
     } else if (!this._triggeredRoomEvents.has(roomIdx) && room.type === 'vault') {
       this._triggeredRoomEvents.add(roomIdx);
       ctx.status("Vault found. Loot the hoard before you leave.");
@@ -587,9 +578,32 @@ export class RoomEventController {
     }
   }
 
+  /** A rune room shows its traps to a thief. Everyone else is warned and has to search. */
+  private enterRuneRoom(roomIdx: number) {
+    const ctx = this.ctx;
+    if (ctx.player.stats.classKey !== 'thief') {
+      // With the Black Candle the traps are already marked and it has said so.
+      if (!ctx.hasRelic('black_candle')) {
+        ctx.status(`Rune room: the floor may be trapped. ${isTouchDevice() ? 'Tap SEARCH' : 'Press G'} before you cross.`);
+      }
+      return;
+    }
+    const room = ctx.dungeon.rooms[roomIdx];
+    let marked = 0;
+    for (const trap of ctx.dungeon.traps) {
+      const key = `${trap.tx},${trap.ty}`;
+      if (ctx.persist.triggeredTrapKeys.has(key)) continue;
+      if (trap.tx >= room.x && trap.tx < room.x + room.w && trap.ty >= room.y && trap.ty < room.y + room.h) {
+        ctx.traps.detectTrap(key, trap.tx, trap.ty, trap.type, 'search'); // no-op when already marked
+        marked++;
+      }
+    }
+    ctx.status(marked > 0 ? `Rune room: ${marked} hazards revealed. Step around the red marks.` : 'Rune room: the floor hums, but seems safe.');
+  }
+
   /**
    * Black Candle (careful-crawl effect): its black flame leans toward danger, so the first time you step into a room every
-   * undiscovered trap on its floor is revealed, the same reveal a rune room gives. Does nothing while the arcade rewards
+   * undiscovered trap on its floor is revealed, the reveal a rune room gives a thief. Does nothing while the arcade rewards
    * are on (there it doubles gambit pay instead).
    */
   private candleReveal(roomIdx: number) {
