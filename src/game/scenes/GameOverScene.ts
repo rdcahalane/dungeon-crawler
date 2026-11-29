@@ -1,16 +1,8 @@
 import * as Phaser from "phaser";
-import { listSaves, loadGame } from "../systems/SaveStore";
+import { listSaves, loadGame, type SaveMeta } from "../systems/SaveStore";
 import { Sfx } from "../audio/Sfx";
 import { graveyard, epitaphFor, type FallenRecord } from "../systems/Graveyard";
 import { CLASS_COL, COL, asciiOnly, flatPanel, retroButton, uiText } from "../gfx/retroUi";
-
-interface SaveMeta {
-  slot: number;
-  name: string;
-  level: number;
-  floor: number;
-  updatedAt: string;
-}
 
 export interface GameOverData {
   floor?: number;
@@ -135,7 +127,7 @@ export class GameOverScene extends Phaser.Scene {
       const rowW = 440;
       const rowH = 40;
       for (const save of saves.slice(0, 4)) {
-        const cls = this.detectClass(save.name);
+        const cls = save.classKey && save.classKey in CLASS_COL ? save.classKey : this.detectClass(save.name);
         const where = save.floor === 0 ? "TAVERN" : `FLOOR ${save.floor}`;
         const box = put(flatPanel(this, cx, cursorY, rowW, rowH, { fill: COL.navy, border: COL.sky }));
         box.setInteractive({ useHandCursor: true });
