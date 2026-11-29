@@ -4,6 +4,8 @@ import {
   FLOOR_ENEMY_POOLS, FLOOR_10_PLUS_POOL,
   TRAP_TYPES, TrapTypeKey, TrapSpawn, ChestSpawn, ChestTier,
 } from "../constants";
+import type { TrapDanger } from "../world/roomText";
+import { cluedTrapSpots } from "../world/trapClues";
 import { extraMonstersPerRoom } from '../rules/pressure';
 import type { InscriptionSpawn, MechanismSpec } from "../world/types";
 import { stampVaults } from "../world/stamp";
@@ -20,6 +22,7 @@ export interface Room {
   type?: 'normal' | 'vault' | 'trap_corridor' | 'monster_closet' | 'quest_special';
   modifier?: 'blood_rune' | 'healing_font' | 'cursed_crypt' | 'gilded_cache';
   tag?: string;  // quest special room identifier (e.g. 'harem', 'library')
+  trapDanger?: TrapDanger;  // trap rooms: where the traps are, so the line read aloud matches
 }
 
 export interface ItemSpawn {
@@ -482,25 +485,14 @@ export function generateDungeon(floor: number, specialRoomTags?: string[], level
     // Place in a random non-start, non-last room corridor or room
     const roomIdx = rng(1, rooms.length - 2);
     const room = rooms[roomIdx];
+    // A trap room is laid out below, to match the clue read aloud there.
+    if (room.type === 'trap_corridor') continue;
     const { tx, ty } = spot(room);
 
     // Don't stack traps
     if (tiles[ty][tx] === TILE.FLOOR && !traps.some(tr => tr.tx === tx && tr.ty === ty)) {
       tiles[ty][tx] = TILE.TRAP;
       traps.push({ tx, ty, type: pickTrapType(floor), triggered: false });
-    }
-  }
-
-  for (const room of rooms) {
-    if (room.type !== 'trap_corridor') continue;
-    const trapCount = rng(2, 4);
-    for (let t = 0; t < trapCount; t++) {
-      const { tx, ty } = spot(room);
-
-      if (tiles[ty][tx] === TILE.FLOOR && !traps.some(tr => tr.tx === tx && tr.ty === ty)) {
-        tiles[ty][tx] = TILE.TRAP;
-        traps.push({ tx, ty, type: pickTrapType(floor), triggered: false });
-      }
     }
   }
 
@@ -584,6 +576,27 @@ export function generateDungeon(floor: number, specialRoomTags?: string[], level
         : undefined;
 
   const result: DungeonData = { tiles, rooms, playerStart, stairsPos, stairsUpPos, enemies, items, secretDoors, traps, chests, questRooms, floorObjective, layout, water };
+  const beforeVaults = tiles.map((row) => [...row]);
   stampVaults(result, floor, { next: () => Math.random() });
+  // Trap rooms are laid last, so the clue is true of the walls as the player finds them.
+  for (const room of rooms) {
+    if (room.type !== 'trap_corridor') continue;
+    const count = rng(2, 4);
+    const lay = (danger: TrapDanger) => ({
+      danger,
+      spots: cluedTrapSpots(tiles, room, danger, count, Math.random, (tx, ty) => beforeVaults[ty][tx] === TILE.FLOOR),
+    });
+    // One line in three warns of the walls. Where the room's shape leaves too few places for one kind, use the other.
+    let plan = lay(Math.random() < 1 / 3 ? 'walls' : 'middle');
+    if (plan.spots.length < 2) {
+      const other = lay(plan.danger === 'walls' ? 'middle' : 'walls');
+      if (other.spots.length > plan.spots.length) plan = other;
+    }
+    room.trapDanger = plan.danger;
+    for (const { tx, ty } of plan.spots) {
+      tiles[ty][tx] = TILE.TRAP;
+      traps.push({ tx, ty, type: pickTrapType(floor), triggered: false });
+    }
+  }
   return result;
 }

@@ -20,7 +20,12 @@ export interface RoomText {
   title?: string;
   /** The read-aloud text. */
   read: string;
+  /** Trap rooms only: where the line says the danger is. The generator puts that room's traps there. */
+  danger?: TrapDanger;
 }
+
+/** "middle": go by the walls. "walls": walk down the middle. */
+export type TrapDanger = "middle" | "walls";
 
 /** What kind of ordinary (non-vault) room the player walked into. */
 export type RoomKind =
@@ -209,6 +214,9 @@ export const BOSS_TEXT: RoomText | undefined = {
 };
 
 const r = (read: string): RoomText => ({ read });
+/** A trap-room line. Its clue has to be true: see `world/trapClues.ts`. */
+const mid = (read: string): RoomText => ({ read, danger: "middle" });
+const wall = (read: string): RoomText => ({ read, danger: "walls" });
 
 /** Pools of ordinary room text: for each theme and kind, several variants. */
 export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomText[]>>>> = {
@@ -225,9 +233,9 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
       r("A chamber as damp as a cellar in spring. The walls are dark and shining, and a faded chalk arrow on the stone points back the way you came, as if to say that somebody once thought better of it."),
     ],
     trap_corridor: [
-      r("The stones in this floor are all freshly scuffed, as if many boots had been careful to keep to the edges. In the very middle, one flag is missing, leaving only a neat dark hole."),
-      r("This floor is too tidy for a cave. A brown stain, long dried, spreads across the middle of the floor, and from somewhere in the wall comes the faint whine of a spring under tension."),
-      r("The wet flagstones here are each as slick as soap, except for a few that are dry and pale. A scatter of old bolts lies along the walls, as though somebody had cleaned up after a very bad day."),
+      mid("The stones in this floor are all freshly scuffed, as if many boots had been careful to keep to the edges. In the very middle, one flag is missing, leaving only a neat dark hole."),
+      mid("This floor is too tidy for a cave. A brown stain, long dried, spreads across the middle of the floor, and from somewhere in the wall comes the faint whine of a spring under tension."),
+      wall("The wet flagstones here are as slick as soap. A scatter of old bolts lies along the foot of the walls, where the stone is chipped and starred, as though somebody had cleaned up after a very bad day."),
     ],
     monster_closet: [
       r("This is somebody's den. A sour animal smell hangs in the damp air, and from behind a pile of loose stones comes a slow scratching that stops the moment you stop breathing."),
@@ -284,9 +292,9 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
       r("Here the rock is full of little holes, like a honeycomb, and a faint hum comes from the walls. It is only the wind, you tell yourself, and the wind is very polite about it."),
     ],
     trap_corridor: [
-      r("The dry floor here is scored with old scrape marks leading to the wall and stopping short. A brown stain lies in the middle of it, and the dust round the stain has been brushed smooth by something."),
-      r("One flagstone here sits a little low. The dust on the others is scuffed in a crooked line, and somewhere in the wall you can hear a spring humming, very faintly."),
-      r("Rusted spikes lie in the dust like dropped pins, and at the foot of the wall are a few small holes, each as round as a coin. You think about where you will put your feet."),
+      mid("The dry floor here is scored with old scrape marks leading to the wall and stopping short. A brown stain lies in the middle of it, and the dust round the stain has been brushed smooth by something."),
+      mid("In the middle of the floor one flagstone sits a little low. The dust beside the walls is scuffed by careful boots, and somewhere below you can hear a spring humming, very faintly."),
+      wall("Rusted spikes lie in the dust like dropped pins, and at the foot of the wall are a few small holes, each as round as a coin. You think about where you will put your feet."),
     ],
     monster_closet: [
       r("The door to this side cave has been barred from the outside with a thick beam, and the beam is scarred with long claw marks. A rank smell of musk and old meat leaks from under the door."),
@@ -343,9 +351,9 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
       r("Cell doors are set in these walls, each with a little barred window. Behind one of them a single boot stands neatly upright, and you decide you do not need to know where the other boot went."),
     ],
     trap_corridor: [
-      r("The floor is paved with large grey flags, and three of them are scuffed bright at the edges where other feet turned away. A brown stain splashes the wall at knee height, and nobody has bothered to wash it."),
-      r("Cold grey flags run from wall to wall. A single flag in the middle is missing, replaced by a neat black square, and the dust beside it holds the curve of a heel. The spring in the wall gives a soft click."),
-      r("The floor here is too clean, as though someone sweeps it, and the walls are pocked with small round holes. A hollow hum comes from behind the stone, and you ask yourself if you are sure."),
+      mid("The floor is paved with large grey flags. Those by the walls are scuffed bright, where other feet went carefully round. In the middle the dust lies untouched, and under it spreads a brown stain."),
+      mid("Cold grey flags run from wall to wall. A single flag in the middle is missing, replaced by a neat black square, and the dust beside it holds the curve of a heel. The spring in the wall gives a soft click."),
+      wall("The floor here is too clean, as though someone sweeps it, and the walls are pocked with small round holes. A hollow hum comes from behind the stone, and you ask yourself if you are sure."),
     ],
     monster_closet: [
       r("A guard barracks, with its door barred from the outside, and the bar is dented from within. A smell of old blood and wet fur seeps under it, and something behind it is breathing in time with you."),
@@ -402,9 +410,9 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
       r("You step into a room that no tool ever cut. The stone is warm, the air is dry, and a pale violet glow seeps from the walls, as though they remembered what it was to be lit."),
     ],
     trap_corridor: [
-      r("This glassy floor is faultless, and that is the trouble. In the middle a single tile is dull where the rest are bright, and you hear, deep in the wall, the soft whine of a spring being wound."),
-      r("The floor here hums faintly underfoot, with a pattern of scuffs running along both walls and none down the middle. A rust coloured stain has soaked into one tile, and then dried, and then been left."),
-      r("The floor is violet stone, and one block of it is missing, leaving a hole as neat as a keyhole. The walls on both sides are pitted, and you think carefully about each next step."),
+      mid("This glassy floor is faultless, and that is the trouble. In the middle a single tile is dull where the rest are bright, and you hear, deep in the wall, the soft whine of a spring being wound."),
+      mid("The floor here hums faintly underfoot, with a pattern of scuffs running along both walls and none down the middle. A rust coloured stain has soaked into one tile, and then dried, and then been left."),
+      wall("The floor is violet stone, and one block of it is missing, leaving a hole as neat as a keyhole. The walls on both sides are pitted, and you think carefully about each next step."),
     ],
     monster_closet: [
       r("A sealed chamber behind a stone door, and the bar upon it is on the wrong side. A warm, sour smell comes from under the door, and a slow scratching goes on, patient as a clock."),
@@ -462,10 +470,12 @@ export function textForArea(areaId: string): RoomText | undefined {
 
 /**
  * Text for an ordinary room. Deterministic for a given seed (use the floor number and room index), so a room reads
- * the same each visit. Returns undefined when the pool is empty.
+ * the same each visit. `danger` (trap rooms) keeps to the lines whose clue matches where the traps were put.
+ * Returns undefined when the pool is empty.
  */
-export function textForRoom(theme: ThemeIdx, kind: RoomKind, seed: number): RoomText | undefined {
-  const pool = ROOM_POOLS[theme]?.[kind] ?? ROOM_POOLS[theme]?.normal;
+export function textForRoom(theme: ThemeIdx, kind: RoomKind, seed: number, danger?: TrapDanger): RoomText | undefined {
+  let pool = ROOM_POOLS[theme]?.[kind] ?? ROOM_POOLS[theme]?.normal;
+  if (danger) pool = pool?.filter((t) => t.danger === danger);
   if (!pool || pool.length === 0) return undefined;
   const i = Math.abs(Math.imul(seed | 0, 2654435761) | 0) % pool.length;
   return pool[i];

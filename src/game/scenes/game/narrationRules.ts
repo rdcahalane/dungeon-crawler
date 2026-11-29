@@ -30,6 +30,7 @@ export interface RoomLike {
   x: number; y: number; w: number; h: number;
   type?: string;
   modifier?: string;
+  trapDanger?: "middle" | "walls";
 }
 
 const MODIFIER_KINDS: ReadonlySet<string> = new Set(["healing_font", "cursed_crypt", "gilded_cache"]);
@@ -44,6 +45,8 @@ export function roomKind(
   stairsDown?: { tx: number; ty: number },
   stairsUp?: { tx: number; ty: number },
 ): RoomKind {
+  // A trap room's line carries the clue for crossing it, so nothing else about the room speaks over it.
+  if (room.type === "trap_corridor") return "trap_corridor";
   if (room.modifier && MODIFIER_KINDS.has(room.modifier)) return room.modifier as RoomKind;
   if (stairsDown && inRoom(room, stairsDown)) return "stairs_down";
   if (stairsUp && inRoom(room, stairsUp)) return "stairs_up";

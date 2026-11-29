@@ -193,7 +193,10 @@ export class NarratorController {
     const kind = roomKind(room, ctx.dungeon.stairsPos, ctx.dungeon.stairsUpPos);
     const seed = ctx.currentFloor * 1000 + idx;
     if (!shouldNarrateRoom(kind, seed, !this.narratedAnyRoom)) return;
-    const text = textForRoom(getFloorThemeIdx(ctx.currentFloor) as ThemeIdx, kind, seed);
+    const text = textForRoom(
+      getFloorThemeIdx(ctx.currentFloor) as ThemeIdx, kind, seed,
+      kind === "trap_corridor" ? room.trapDanger : undefined,
+    );
     if (this.pushRoomText(`room:${idx}`, "room", text, idx)) this.narratedAnyRoom = true;
   }
 
