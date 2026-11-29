@@ -17,6 +17,7 @@ import { LootController } from "./game/LootController";
 import { RoomEventController } from "./game/RoomEventController";
 import { FloorController } from "./game/FloorController";
 import { onPageHide } from "../systems/pageHide";
+import { resume } from "../systems/resume";
 import { SpellInputController } from "./game/SpellInputController";
 import { FloatingTextController } from "./game/FloatingText";
 import { MechanismController } from "./game/MechanismController";
@@ -33,6 +34,8 @@ interface GameSceneInit {
   persistedStats?: PlayerStats;
   saveSlot?: number;
   specialRoomTags?: string[];
+  /** After a page refresh: the tile the player was standing on. */
+  resumeAt?: { tx: number; ty: number };
 }
 
 interface Disposable { destroy(): void }
@@ -101,6 +104,8 @@ export class GameScene extends Phaser.Scene {
         pickedItemKeys: new Set(sf.pickedItemKeys),
         revealedDoorKeys: new Set(sf.revealedDoorKeys),
         mechStateJson: sf.mechStateJson,
+        foundTrapKeys: sf.foundTrapKeys,
+        sights: sf.sights,
         groundItems: sf.groundItems,
       };
     } else {
@@ -147,11 +152,15 @@ export class GameScene extends Phaser.Scene {
     const ctx = this.buildContext(dungeon, baseDungeon);
     this.ctx = ctx;
     const offPageHide = onPageHide(() => this.ctx?.floor?.saveOnPageHide());
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { offPageHide(); this.disposeControllers(); });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { offPageHide(); resume.clear(); this.disposeControllers(); });
 
     ctx.map.buildTilemap();
     ctx.mech.create();
     ctx.combat.spawnPlayer(this.initData.charData, this.initData.persistedStats);
+    const back = this.initData.resumeAt;
+    if (back && ctx.isWalkable(back.tx, back.ty)) {
+      ctx.player.setPosition(back.tx * TILE_SIZE + TILE_SIZE / 2, back.ty * TILE_SIZE + TILE_SIZE / 2);
+    }
     ctx.map.spawnTorchGlow();
     ctx.combat.spawnEnemies();
     ctx.party.create(); // hirelings come down the stairs with the player
@@ -166,6 +175,8 @@ export class GameScene extends Phaser.Scene {
     if (!this.scene.isActive("HUDScene")) {
       this.scene.launch("HUDScene");
     }
+    // Back from a refresh: the HUD opens the pause menu, so nothing moves until the player is ready.
+    if (this.initData.resumeAt) this.registry.set("pauseOnArrival", true);
     this.emitHUD();
     this.bus.emit('floor_enter', { floor: this.currentFloor, theme: getFloorThemeIdx(this.currentFloor) });
     this.showFirstFloorHint(ctx);

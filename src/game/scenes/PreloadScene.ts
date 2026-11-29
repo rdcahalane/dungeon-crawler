@@ -7,6 +7,8 @@ import { attachCrt } from "../gfx/crtGlobal";
 import { attachAudio } from "./game/AudioController";
 import { attachJuice } from "./game/Juice";
 import { parseQuickLevel, quickStats } from "../quickStart";
+import { resume } from "../systems/resume";
+import { saveGame } from "../systems/SaveStore";
 
 /**
  * Boot scene. Draws the retro texture set and the bitmap font, hooks the
@@ -41,6 +43,23 @@ export class PreloadScene extends Phaser.Scene {
       this.scene.start("GameScene", level > 1 ? { floor, persistedStats: quickStats(charData, level, floor) } : { floor, charData });
       return;
     }
-    this.scene.start(gallery ? "GalleryScene" : "MainMenuScene");
+    if (gallery) this.scene.start("GalleryScene");
+    else void this.resumeOrMenu();
+  }
+
+  /** After a refresh, back to the dungeon tile (or the tavern) the player was on; otherwise the title screen. */
+  private async resumeOrMenu() {
+    const point = await resume.boot();
+    if (!this.sys?.isActive()) return; // the game was torn down while we asked who was playing
+    if (!point) {
+      this.scene.start("MainMenuScene");
+      return;
+    }
+    void saveGame(point.slot, point.stats); // a save sent while the page was closing may not have arrived
+    if (point.at) {
+      this.scene.start("GameScene", {
+        floor: point.at.floor, persistedStats: point.stats, saveSlot: point.slot, resumeAt: point.at,
+      });
+    } else this.scene.start("TavernScene", { persistedStats: point.stats, saveSlot: point.slot });
   }
 }

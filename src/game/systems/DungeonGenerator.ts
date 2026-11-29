@@ -91,6 +91,8 @@ export interface SerializedFloor {
   openedChestKeys: string[];         // "tx,ty" — chests opened
   pickedItemKeys: string[];          // "tx,ty" — floor items picked up
   revealedDoorKeys: string[];        // "tx,ty" — secret doors permanently revealed
+  foundTrapKeys?: string[];          // "tx,ty" — traps spotted but not yet sprung or disarmed
+  sights?: number[];                 // where the player has looked from, for the explored map (MapController)
   mechStateJson?: string;            // serialize(MechState) from world/mechanisms, when the floor has mechanisms
   /** Items lying on the floor (dropped, chest loot, monster drops). Absent on older saves. */
   groundItems?: { item: ItemInstance; tx: number; ty: number; dropped?: boolean }[];

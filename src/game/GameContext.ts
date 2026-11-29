@@ -37,6 +37,10 @@ export interface FloorPersist {
   openedChestKeys: Set<string>;
   pickedItemKeys: Set<string>;
   revealedDoorKeys: Set<string>;
+  /** Traps already spotted on this floor, saved so a return or a refresh keeps their marks. */
+  foundTrapKeys?: string[];
+  /** Saved explored map for this floor (`MapController.seenSights`). */
+  sights?: number[];
   /** Saved `MechanismController.serialize()` output for this floor, if any (read by the mechanism lane). */
   mechStateJson?: string;
   /** Saved ground items for this floor, restored by `LootController.spawnItems()`. */

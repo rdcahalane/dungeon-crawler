@@ -26,6 +26,12 @@ export class MapController {
   private fogRT!: Phaser.GameObjects.RenderTexture;
   private fogBrushImg!: Phaser.GameObjects.Image;
   private fogState!: Uint8Array;
+  /** Every place the fog was lifted from, packed as (tile index * 32 + radius), so a saved floor stays explored. */
+  private sights = new Set<number>();
+
+  get seenSights(): number[] {
+    return [...this.sights];
+  }
   private lastFogTile = { tx: -1, ty: -1 };
   private lastRadius = -1;
 
@@ -119,6 +125,7 @@ export class MapController {
         this.ctx.traps.trapMap.set(key, trap.type);
       }
     }
+    for (const key of this.ctx.persist.foundTrapKeys ?? []) this.ctx.traps.restoreMark(key);
   }
 
   private decorateRooms() {
@@ -241,7 +248,13 @@ export class MapController {
       .setDisplaySize(brushSize, brushSize)
       .setVisible(false);
 
-    const { tx, ty } = this.ctx.dungeon.playerStart;
+    this.sights = new Set();
+    for (const s of this.ctx.persist.sights ?? []) {
+      const at = Math.floor(s / 32);
+      this.revealFog(at % MAP_WIDTH, Math.floor(at / MAP_WIDTH), s % 32);
+    }
+    const tx = Math.floor(this.ctx.player.x / TILE_SIZE);
+    const ty = Math.floor(this.ctx.player.y / TILE_SIZE);
     this.revealFog(tx, ty);
     this.lastFogTile = { tx, ty };
   }
@@ -251,9 +264,9 @@ export class MapController {
     return this.ctx.player ? this.ctx.player.lightRadiusTiles() : FOG_RADIUS;
   }
 
-  private revealFog(ptx: number, pty: number) {
-    const r = this.sightRadius;
+  private revealFog(ptx: number, pty: number, r = this.sightRadius) {
     this.lastRadius = r;
+    this.sights.add((pty * MAP_WIDTH + ptx) * 32 + r);
     const brushRadius = r * TILE_SIZE;
     this.fogBrushImg.setDisplaySize(brushRadius * 2, brushRadius * 2);
 

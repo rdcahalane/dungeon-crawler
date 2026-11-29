@@ -4,6 +4,7 @@ import { TILE_SIZE, TILE, TAVERN_W, TAVERN_H } from "../constants";
 import { Player, CharCreationData, PlayerStats } from "../entities/Player";
 import { saveGame, saveOnExit } from "../systems/SaveStore";
 import { onPageHide } from "../systems/pageHide";
+import { resume } from "../systems/resume";
 import {
   Quest, generateQuestBoard, applyQuestReward, getActiveSpecialRoomTags,
   RARITY_COLORS, RARITY_LABELS,
@@ -160,9 +161,14 @@ export class TavernScene extends Phaser.Scene {
     }
     this.emitHUD();
     // Closing Safari or switching apps in the tavern must not lose the character (a new one was never saved before the portal).
-    const offPageHide = onPageHide(() => { if (this.playerStats && !this._enteringDungeon) saveOnExit(this.saveSlot, this.playerStats); });
+    const offPageHide = onPageHide(() => {
+      if (!this.playerStats || this._enteringDungeon) return;
+      resume.write(this.saveSlot, this.playerStats);
+      saveOnExit(this.saveSlot, this.playerStats);
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offPageHide();
+      resume.clear();
       uiState.externalModal = false;
       if (this.onTap) this.input.off("pointerdown", this.onTap);
       this.onTap = undefined;

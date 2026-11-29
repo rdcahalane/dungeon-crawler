@@ -7,6 +7,7 @@ import { mathRng, titleFor } from "../../rules";
 import { applyRest, campInterruptPct, wanderingMonsterArrives } from "./AdndCombat";
 import { onFloorReached } from "../../systems/QuestSystem";
 import { saveGame, saveOnExit } from "../../systems/SaveStore";
+import { resume } from "../../systems/resume";
 import { graveyard, causePhrase, trapCause, type FallenRecord } from "../../systems/Graveyard";
 import { resolveInteract } from "./interactArbiter";
 import type { GameEventScope } from "../../GameEvents";
@@ -528,6 +529,8 @@ export class FloorController {
     };
     const mech = this.ctx.mech.serialize();
     if (mech !== undefined) sf.mechStateJson = mech;
+    if (this.ctx.traps.detectedTraps.size > 0) sf.foundTrapKeys = [...this.ctx.traps.detectedTraps];
+    sf.sights = this.ctx.map.seenSights;
     const ground = this.ctx.loot.serializeGround();
     if (ground.length > 0) sf.groundItems = ground;
     return sf;
@@ -537,7 +540,13 @@ export class FloorController {
   saveOnPageHide() {
     if (this._descending || this._recalling || this._deathEmitted) return; // those paths save (or end the run) themselves
     this.saveCurrentFloor();
-    saveOnExit(this.ctx.saveSlot, this._buildPersistedStats(this.ctx.currentFloor));
+    const stats = this._buildPersistedStats(this.ctx.currentFloor);
+    resume.write(this.ctx.saveSlot, stats, {
+      floor: this.ctx.currentFloor,
+      tx: Math.floor(this.ctx.player.x / TILE_SIZE),
+      ty: Math.floor(this.ctx.player.y / TILE_SIZE),
+    });
+    saveOnExit(this.ctx.saveSlot, stats);
   }
 
   private _buildPersistedStats(targetFloor: number): PlayerStats {
@@ -579,6 +588,7 @@ export class FloorController {
     const ctx = this.ctx;
     if (this._deathEmitted) return; // already handled; a second call would only queue a second game-over screen
     this._deathEmitted = true;
+    resume.clear(); // a refresh on the way to the death screen must not bring them back
     ctx.bus.emit('player_death');
     ctx.player.setTint(0x888888);
     // The record stays (it is in the save); the purse does not. Gold carried is lost with the body, and lies where it fell.

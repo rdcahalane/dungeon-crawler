@@ -241,11 +241,13 @@ export function createSaveStore(deps: SaveStoreDeps = {}) {
     const f = resolveFetch(deps);
     if (f && apiAccepts !== false) {
       try {
+        const body = saveBody(slot, stats, playtime);
         f("/api/save", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: saveBody(slot, stats, playtime),
-          keepalive: true,
+          body,
+          // Browsers refuse a keepalive request over 64 KB outright; a plain one still gets through on an app switch.
+          keepalive: new TextEncoder().encode(body).length < 60_000,
         }).catch(() => {});
       } catch { /* ignore */ }
     }

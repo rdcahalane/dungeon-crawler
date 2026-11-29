@@ -81,18 +81,28 @@ export class TrapController {
     }
   }
 
+  /** The red X over a known trap. */
+  private mark(key: string, tx: number, ty: number) {
+    this.detectedTraps.add(key);
+    if (this.trapOverlays.has(key)) return;
+    const overlay = this.ctx.scene.add
+      .image(tx * TILE_SIZE + TILE_SIZE / 2, ty * TILE_SIZE + TILE_SIZE / 2, "trap_detected")
+      .setDepth(3).setAlpha(0.85);
+    this.trapOverlays.set(key, overlay);
+  }
+
+  /** A trap found before the floor was saved: mark it again, quietly. */
+  restoreMark(key: string) {
+    if (!this.trapMap.has(key)) return;
+    const [tx, ty] = key.split(",").map(Number);
+    this.mark(key, tx, ty);
+  }
+
   detectTrap(key: string, tx: number, ty: number, trapType: TrapTypeKey, source: 'auto' | 'search') {
     if (this.detectedTraps.has(key)) return;
-    this.detectedTraps.add(key);
-
+    this.mark(key, tx, ty);
     const wx = tx * TILE_SIZE + TILE_SIZE / 2;
     const wy = ty * TILE_SIZE + TILE_SIZE / 2;
-
-    // Red X overlay on floor tile
-    if (!this.trapOverlays.has(key)) {
-      const overlay = this.ctx.scene.add.image(wx, wy, "trap_detected").setDepth(3).setAlpha(0.85);
-      this.trapOverlays.set(key, overlay);
-    }
 
     const msg = source === 'auto'
       ? `⚠ Trap detected: ${TRAP_TYPES[trapType].key} — ${isTouchDevice() ? 'tap DISARM' : 'press X'} to disarm`

@@ -437,6 +437,10 @@ export class HUDScene extends Phaser.Scene {
   }
 
   update() {
+    if (this.registry.get("pauseOnArrival") && this.ctx()) {
+      this.registry.remove("pauseOnArrival");
+      this.toggle("menu");
+    }
     const now = this.time.now;
     this.logView.update(Date.now());
     this.target.update(uiState.hover);
