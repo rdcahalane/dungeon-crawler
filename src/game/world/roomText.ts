@@ -102,7 +102,7 @@ export const VAULT_TEXT: Record<string, RoomText> = {
   },
   rune_ring: {
     title: "The Ring of Six",
-    read: "Six rune stones ring this round hall, each as wide as a hand, and they are warm to the foot, as if something under them were paying attention. A draught runs in from the door and finds the stone beside it first. Carved letters cover the north wall.",
+    read: "Six rune stones stand in a ring in this hall, each as wide as a hand, and they are warm to the foot, as if something under them were paying attention. A draught runs in from the door and finds the stone beside it first. Carved letters cover the north wall.",
   },
   false_and_true: {
     title: "Two Doors, One Honest",
@@ -166,7 +166,7 @@ export const TOMB_TEXT: Record<string, RoomText> = {
   },
   chamber_4: {
     title: "The Ring of Six Runes",
-    read: "Six stones ring this round hall, warm underfoot, as if something below were listening. A draught pours in at the door and strikes stone near your feet. Over the ring, a long inscription crowds the north wall, and a faint pale shard glints in the middle of the floor.",
+    read: "Six stones form a ring in this hall, warm underfoot, as if something below were listening. A draught pours in at the door and strikes stone near your feet. Over the ring, a long inscription crowds the north wall, and a faint pale shard glints in the middle of the floor.",
   },
   chamber_5: {
     title: "The Anvil Door",
@@ -217,32 +217,32 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
     normal: [
       r("Water runs down the walls of this cave in thin silver threads and gathers in a shallow pool in the middle of the floor. Every drip rings a little differently from the last, so that the place seems to be tuning itself."),
       r("The ceiling hangs low and the stone is slick as a fish. Pale moss grows in the cracks, and a long-dead rat floats in a puddle, looking bored about it."),
-      r("A narrow chamber of wet blue rock opens before you. The air tastes of pennies, and somewhere beyond the next turn a trickle goes on talking to itself, as it has for a thousand years."),
-      r("Slick stone bends round a corner and swallows your torchlight. The floor is gritty with old mud, and a few bootprints lead in and none lead out, which is not a thing to dwell upon."),
+      r("A chamber of wet blue rock opens before you. The air tastes of pennies, and somewhere beyond the next turn a trickle goes on talking to itself, as it has for a thousand years."),
+      r("Slick stone shines all about and swallows your torchlight. The floor is gritty with old mud, and a few bootprints lead in and none lead out, which is not a thing to dwell upon."),
       r("Scratched low in the wall by a hand that was shaking: I grow smaller as I serve you, I am born on a wick and I die without a grave, and when I am gone the dark takes back every road."),
       r("A cave mouth, with stalactites hanging like a row of teeth that never learned to close. Cold water seeps down the walls, and an empty wineskin lies against one of them, drained a long time ago."),
       r("The ground here is a field of loose wet stones, and each one rocks a little when it is stepped upon. A drip lands on the back of your neck at the worst possible moment, and then another."),
-      r("A round little chamber, as damp as a cellar in spring. The walls are dark and shining, and a faded chalk arrow on the stone points back the way you came, as if to say that somebody once thought better of it."),
+      r("A chamber as damp as a cellar in spring. The walls are dark and shining, and a faded chalk arrow on the stone points back the way you came, as if to say that somebody once thought better of it."),
     ],
     trap_corridor: [
-      r("A narrow passage runs ahead, and the stones in the floor are all freshly scuffed, as if many boots had scraped along its edges. In the very middle, one flag is missing, leaving only a neat dark hole."),
-      r("This corridor is too tidy for a cave. A brown stain, long dried, spreads across the middle of the floor, and from somewhere in the wall comes the faint whine of a spring under tension."),
-      r("A long passage of wet flagstones, each as slick as soap, except for a few that are dry and pale. A scatter of old bolts lies along the walls, as though somebody had cleaned up after a very bad day."),
+      r("The stones in this floor are all freshly scuffed, as if many boots had been careful to keep to the edges. In the very middle, one flag is missing, leaving only a neat dark hole."),
+      r("This floor is too tidy for a cave. A brown stain, long dried, spreads across the middle of the floor, and from somewhere in the wall comes the faint whine of a spring under tension."),
+      r("The wet flagstones here are each as slick as soap, except for a few that are dry and pale. A scatter of old bolts lies along the walls, as though somebody had cleaned up after a very bad day."),
     ],
     monster_closet: [
-      r("A low den, crowded and close. A sour animal smell hangs in the damp air, and from behind a pile of loose stones comes a slow scratching that stops the moment you stop breathing."),
-      r("The little door to this nook is barred, and the bar is on the outside of it, which is a thing one does to keep something in. The wood has been gnawed through at the bottom."),
+      r("This is somebody's den. A sour animal smell hangs in the damp air, and from behind a pile of loose stones comes a slow scratching that stops the moment you stop breathing."),
+      r("The door to this lair is barred, and the bar is on the outside of it, which is a thing one does to keep something in. The wood has been gnawed through at the bottom."),
       r("A hollow in the rock, floored with trampled straw and gnawed bones. Something here has slept recently, and from the shadows at the back comes a breath, slow and wet and not your own."),
     ],
     vault: [
       r("A strong room cut into the cave wall, with chests along its sides and a few gold coins gleaming in the muck. Whoever stored all this was in a hurry, and somebody else was in a hurry to keep it for himself."),
-      r("A dry, deep alcove, quite out of keeping with the wet cave outside. Chests are stacked inside, and the old iron of their hinges is flaking, but their locks look solid and the gold still has its shine."),
+      r("A dry storeroom, quite out of keeping with the wet cave outside. Chests are stacked inside, and the old iron of their hinges is flaking, but their locks look solid and the gold still has its shine."),
       r("The cave opens into a hoard room, with stout chests along the back wall and a rotted sack split open on the floor. Coins and bright pebbles are everywhere, and the whole room smells of money and mildew."),
     ],
     quest_special: [
-      r("A small chamber that was clearly not cut by nature. Something of importance has been set down here, and the floor in front of it is trodden hard by those who came before you."),
-      r("The cave widens, and a ring of old stones marks a place that somebody wished to find again. The air here has a purpose in it, as if the room were waiting for a particular visitor."),
-      r("A natural hall, but swept, with the bones removed to the edges in tidy heaps. Whoever lives here, or lived here, has something to keep, and you are about to be asked about it."),
+      r("A chamber that was clearly not cut by nature. Something of importance has been set down here, and the floor in front of it is trodden hard by those who came before you."),
+      r("A ring of old stones marks a place that somebody wished to find again. The air here has a purpose in it, as if the room were waiting for a particular visitor."),
+      r("A natural cave, but swept, with the bones removed to the edges in tidy heaps. Whoever lives here, or lived here, has something to keep, and you are about to be asked about it."),
     ],
     healing_font: [
       r("A little spring wells up in a stone basin, clear as glass and cool as a morning. The water is the only thing in the cave that does not smell of mould, and the wounded who drink from it rise a little mended."),
@@ -250,8 +250,8 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
       r("Water trickles from the roof into a carved bowl, and the bowl has been rubbed smooth by many hands. The water is sweet and faintly warm, and it will soothe a wound if you let it."),
     ],
     cursed_crypt: [
-      r("A little crypt cut into the cave wall, the dead laid in stone shelves with their coins still on their eyes. The air is cold, and a protective chill settles on your shoulders as you enter, but something rises among the shelves."),
-      r("A burial niche, dusted white. A faint chill lays itself across your shoulders like a cloak, a gift from the dead, and a champion among them lifts its head and takes up its sword."),
+      r("A crypt cut into the cave rock, the dead laid in stone shelves with their coins still on their eyes. The air is cold, and a protective chill settles on your shoulders as you enter, but something rises among the shelves."),
+      r("A burial chamber, dusted white. A faint chill lays itself across your shoulders like a cloak, a gift from the dead, and a champion among them lifts its head and takes up its sword."),
       r("Bones lie in stone cradles all along the wall. The cold that settles on you is almost a kindness, a ward set long ago, and the largest of the sleepers stirs. It will pay well to see this room cleared."),
     ],
     gilded_cache: [
@@ -280,17 +280,17 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
       r("The walls are the colour of stale bread and rough as a file. Charred sticks lie scattered across the floor, the remains of a dozen small fires, none of them lit by anyone who stayed."),
       r("A dry gully crosses the floor, and in the bottom of it lie dead leaves that have no business being this far from any tree. They crunch like old paper underfoot."),
       r("The air in this room is stale and hot, and it tastes of ash. A cracked clay jar sits in one corner, and in it, on a bed of dust, lies a single small bone, neatly placed."),
-      r("A wide, low cave. Strange red streaks run across the ceiling, as though the stone had been scorched by something that never meant to stay. Dust drifts down on your shoulders as you pass."),
+      r("A bare brown cave. Strange red streaks run across the ceiling, as though the stone had been scorched by something that never meant to stay. Dust drifts down on your shoulders as you pass."),
       r("Here the rock is full of little holes, like a honeycomb, and a faint hum comes from the walls. It is only the wind, you tell yourself, and the wind is very polite about it."),
     ],
     trap_corridor: [
-      r("The floor of this dry hall is scored with old scrape marks leading to the wall and stopping short. A brown stain lies in the middle of it, and the dust round the stain has been brushed smooth by something."),
-      r("A long corridor, with one flagstone that sits a little low. The dust on the others is scuffed in a crooked line, and somewhere in the wall you can hear a spring humming, very faintly."),
-      r("A narrow gallery. Rusted spikes lie in the dust like dropped pins, and at the foot of the wall are a few small holes, each as round as a coin. You think about where you will put your feet."),
+      r("The dry floor here is scored with old scrape marks leading to the wall and stopping short. A brown stain lies in the middle of it, and the dust round the stain has been brushed smooth by something."),
+      r("One flagstone here sits a little low. The dust on the others is scuffed in a crooked line, and somewhere in the wall you can hear a spring humming, very faintly."),
+      r("Rusted spikes lie in the dust like dropped pins, and at the foot of the wall are a few small holes, each as round as a coin. You think about where you will put your feet."),
     ],
     monster_closet: [
       r("The door to this side cave has been barred from the outside with a thick beam, and the beam is scarred with long claw marks. A rank smell of musk and old meat leaks from under the door."),
-      r("A small den lined with filthy rags. A thin dry scratching comes from the back, the sound of claws on stone, and then it stops, as though something had heard you thinking."),
+      r("A den lined with filthy rags. A thin dry scratching comes from the back, the sound of claws on stone, and then it stops, as though something had heard you thinking."),
       r("The room is warm, and the heat is a living heat. A hush has fallen, and the nest of bones in the corner is heaped higher than anything that eats that much would ever sit quietly beside."),
     ],
     vault: [
@@ -300,7 +300,7 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
     ],
     quest_special: [
       r("A chamber whose floor has been swept clean while the rest of the cave lies thick with dust. Whoever sweeps it still comes here, and has set out something for a visitor."),
-      r("A round room, cut by hands, with a smooth ledge around the wall. A charcoal mark is scrawled over the door, and the room has the settled air of a place where an errand is meant to end."),
+      r("A room cut by hands, with a smooth ledge along the wall. A charcoal mark is scrawled over the door, and the room has the settled air of a place where an errand is meant to end."),
       r("A cave that someone has furnished: a stool, a cold fire pit, a bundle of rags. The owner is gone, but the objects were left in a pattern, as though to tell you what he wanted."),
     ],
     healing_font: [
@@ -336,21 +336,21 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
       r("Cold dressed stone, laid by a mason who hated his work. The joints are tight as a miser's fist, and iron rings are set in the walls at a height just right for a prisoner's wrists."),
       r("A guardroom, long abandoned. A table lies on its side, a dice cup beside it, and three dice are still showing their last throw. Nobody seems to have been willing to pick them up."),
       r("A line burned into a beam over the door: I am broken when you say my name, yet I am the best friend a listening man has, for every door tells its secrets to me."),
-      r("A passage lined with empty cells, their doors hanging open and their straw long turned to dust. Names are scratched into the stone above each doorway, and most of them are crossed out."),
+      r("Empty cells open off these walls, their doors hanging loose and their straw long turned to dust. Names are scratched into the stone above each doorway, and most of them are crossed out."),
       r("A rusted lantern hangs from a hook, and under it, scratched into the stone: I am dug from the ground and I have never been warm, yet I hold a stone mouth open and keep a wall from closing. Rust will undo me."),
-      r("The floor of this hall is checkered in black and grey, though most of the black has worn away. The walls are cold to the touch, and a draught sighs down the length of the room like an old complaint."),
-      r("A cold hall of grey blocks, hung with the rags of banners that once meant something. An iron brazier stands in the middle, filled with a pile of grey ash that nobody has dared to disturb."),
-      r("Cell doors line this corridor, each with a little barred window. Behind one of them a single boot stands neatly upright, and you decide you do not need to know where the other boot went."),
+      r("The floor here is checkered in black and grey, though most of the black has worn away. The walls are cold to the touch, and a draught sighs down the length of the room like an old complaint."),
+      r("A cold chamber of grey blocks, hung with the rags of banners that once meant something. An iron brazier stands in the middle, filled with a pile of grey ash that nobody has dared to disturb."),
+      r("Cell doors are set in these walls, each with a little barred window. Behind one of them a single boot stands neatly upright, and you decide you do not need to know where the other boot went."),
     ],
     trap_corridor: [
-      r("The corridor is paved with large grey flags, and three of them are scuffed bright at the edges where other feet turned away. A brown stain splashes the wall at knee height, and nobody has bothered to wash it."),
-      r("A cold corridor, long and straight. A single flag in the middle is missing, replaced by a neat black square, and the dust beside it holds the curve of a heel. The spring in the wall gives a soft click."),
-      r("The floor of this passage is too clean, as though someone sweeps it, and the walls are pocked with small round holes. A hollow hum comes from behind the stone, and you ask yourself if you are sure."),
+      r("The floor is paved with large grey flags, and three of them are scuffed bright at the edges where other feet turned away. A brown stain splashes the wall at knee height, and nobody has bothered to wash it."),
+      r("Cold grey flags run from wall to wall. A single flag in the middle is missing, replaced by a neat black square, and the dust beside it holds the curve of a heel. The spring in the wall gives a soft click."),
+      r("The floor here is too clean, as though someone sweeps it, and the walls are pocked with small round holes. A hollow hum comes from behind the stone, and you ask yourself if you are sure."),
     ],
     monster_closet: [
       r("A guard barracks, with its door barred from the outside, and the bar is dented from within. A smell of old blood and wet fur seeps under it, and something behind it is breathing in time with you."),
       r("A cell with its door set slightly ajar, and a heap of straw in the corner that rises and falls, slowly, like a sleeper. The scratching in the wall stops the instant you look at it."),
-      r("This low room has been shut up on purpose. Fresh claw marks run up the inside of the door, and the bar lies across it on the wrong side for anyone who meant to stay inside."),
+      r("This room has been shut up on purpose. Fresh claw marks run up the inside of the door, and the bar lies across it on the wrong side for anyone who meant to stay inside."),
     ],
     vault: [
       r("A treasury of the old garrison, shut in iron, with stout chests along the walls and a ledger open on a stand. The pages record large sums, and some of the sums are still here."),
@@ -370,7 +370,7 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
     cursed_crypt: [
       r("A crypt of dressed stone, its sarcophagi lined along the walls. A cold ward settles about you as you cross the threshold, and then a lid slides, with a long and gritty groan, and a champion of the dead sits up."),
       r("A burial vault of the garrison, with the names of its dead cut on every shelf. A pale chill wraps your shoulders like a cloak, a ward from the old rites, and the tallest of the sleepers rises with its sword in hand."),
-      r("A tomb of tight, cold stone, where the dead lie in rows with their feet to the door. The chill that lays itself upon you is protective, but the champion who stands up from the middle bier is not."),
+      r("A tomb of cold stone, where the dead lie in rows with their feet to the door. The chill that lays itself upon you is protective, but the champion who stands up from the middle bier is not."),
     ],
     gilded_cache: [
       r("The garrison hid its plunder here: gilt cups, coin, a cask of silver spoons. The wealth is real, and so is the thing that guards it. Clear the room and the best of the hoard is yours."),
@@ -393,23 +393,23 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
   3: {
     normal: [
       r("The walls here are warm, and the stone is smooth as glass, with veins of violet running through it. Your torch burns the wrong colour, and your shadow lies across the floor a little longer than it should."),
-      r("A hall of dark violet stone, with a faint crackling in the air, as of a thing about to speak. Small blue sparks run along the floor and die without a sound."),
+      r("Dark violet stone stands all around, with a faint crackling in the air, as of a thing about to speak. Small blue sparks run along the floor and die without a sound."),
       r("Scratched into the plaster, in a hand that grew calmer as it went: I show you everything and keep none of it, I have a face and no mouth, and I tell the truth by lying the wrong way round."),
       r("The roof of this chamber is lost in darkness, and the air hums at the edge of hearing. A long thin crack runs down one wall, and the warmth that comes out of it smells of rain on hot stone."),
       r("The floor is polished to a dull gleam, and in it, faintly, you see the shape of your own feet, and a second pair beside them that you do not remember bringing. The second pair goes away when you look."),
       r("A cavern of black glass and violet shadow. The walls are cut with long spiral grooves, and each one is warm to the touch, like the back of a sleeping animal."),
       r("This room is perfectly silent. Your own footsteps seem to fall into the stone and not come back, and the dark at the edge of your torchlight is thick as velvet and twice as quiet."),
-      r("A smooth passage opens into a wide room that no tool ever cut. The stone is warm, the air is dry, and a pale violet glow seeps from the walls, as though they remembered what it was to be lit."),
+      r("You step into a room that no tool ever cut. The stone is warm, the air is dry, and a pale violet glow seeps from the walls, as though they remembered what it was to be lit."),
     ],
     trap_corridor: [
-      r("This glassy corridor is faultless, and that is the trouble. In the middle a single tile is dull where the rest are bright, and you hear, deep in the wall, the soft whine of a spring being wound."),
-      r("The floor of this passage hums faintly underfoot, with a pattern of scuffs running along both walls and none down the middle. A rust coloured stain has soaked into one tile, and then dried, and then been left."),
-      r("A long violet corridor, and one stone in it is missing, leaving a hole as neat as a keyhole. The walls on both sides are pitted, and you think carefully about each next step."),
+      r("This glassy floor is faultless, and that is the trouble. In the middle a single tile is dull where the rest are bright, and you hear, deep in the wall, the soft whine of a spring being wound."),
+      r("The floor here hums faintly underfoot, with a pattern of scuffs running along both walls and none down the middle. A rust coloured stain has soaked into one tile, and then dried, and then been left."),
+      r("The floor is violet stone, and one block of it is missing, leaving a hole as neat as a keyhole. The walls on both sides are pitted, and you think carefully about each next step."),
     ],
     monster_closet: [
       r("A sealed chamber behind a stone door, and the bar upon it is on the wrong side. A warm, sour smell comes from under the door, and a slow scratching goes on, patient as a clock."),
-      r("The air in this alcove is warmer than it ought to be, and thick with a musky stink. Something shifts in the dark, and a pair of dull points of light, low to the floor, open and fix on you."),
-      r("A narrow room whose door has been barred from the passage. Claw marks cover the inside in thick, deliberate stripes, and a hush has settled that feels like held breath."),
+      r("The air in this chamber is warmer than it ought to be, and thick with a musky stink. Something shifts in the dark, and a pair of dull points of light, low to the floor, open and fix on you."),
+      r("A room whose door has been barred from outside. Claw marks cover the inside in thick, deliberate stripes, and a hush has settled that feels like held breath."),
     ],
     vault: [
       r("A vault of black glass, its chests set in a ring about a pedestal, and the gold inside gives off a faint violet light. The treasure of this deep place is old and plentiful, and it waits for a hand."),
@@ -417,9 +417,9 @@ export const ROOM_POOLS: Partial<Record<ThemeIdx, Partial<Record<RoomKind, RoomT
       r("A deep strong room, warm as a kitchen. Chests of tarnished silver stand along the walls, and a heap of strange old coin lies in the middle, stamped with a crown that you do not recognise."),
     ],
     quest_special: [
-      r("A round chamber of warm violet stone, quiet as a held breath. A thing has been left in the middle of the floor as if for a particular visitor, and the air around it is expectant."),
+      r("A chamber of warm violet stone, quiet as a held breath. A thing has been left in the middle of the floor as if for a particular visitor, and the air around it is expectant."),
       r("A smooth, bare room, and in it a single object waits, laid out with great care. The warmth of the stone is gentle, and the room seems to be offering something, or asking."),
-      r("A small chamber where the glow from the walls gathers into a pool of light in the centre. Someone from far above has sent an errand here, and the errand's end is on the floor."),
+      r("A chamber where the glow from the walls gathers into a pool of light in the centre. Someone from far above has sent an errand here, and the errand's end is on the floor."),
     ],
     healing_font: [
       r("A font of black glass stands in a hollow, brimming with water that glows a pale and gentle blue. It is warm to the hand, and it will knit a wound the way a tailor mends a seam."),

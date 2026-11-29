@@ -74,6 +74,22 @@ describe("room text style", () => {
     }
   });
 
+  it("claims no shape or size for an ordinary room: the map decides that, and the same line serves them all", () => {
+    // A listener sees the room on screen. "A round little chamber" over a long rectangle was reported as wrong.
+    const room = "(?:room|chamber|hall|cave|cavern|den|nook|hollow|crypt|vault|tomb)";
+    const claims = [
+      new RegExp(`\\b(?:a|an|the|this)\\s+(?:round|circular|square|narrow|long|wide|low|small|little|tight)\\b(?:[ ,]+\\w+)?[ ,]+${room}\\b`, "i"),
+      /\b(?:corridor|passage|passageway|gallery|alcove)\b|bends round|round a corner|cave widens/i,
+    ];
+    for (const th of THEMES) {
+      for (const [kind, pool] of Object.entries(ROOM_POOLS[th] ?? {})) {
+        pool?.forEach((t, i) => {
+          for (const claim of claims) expect(t.read, `theme ${th} ${kind} ${i}`).not.toMatch(claim);
+        });
+      }
+    }
+  });
+
   it("is safe to read aloud: no digits and none of & / < > *", () => {
     for (const { label, text } of labelled) {
       expect(text.read, label).not.toMatch(/[0-9&/<>*]/);
