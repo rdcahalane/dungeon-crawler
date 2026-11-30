@@ -11,6 +11,7 @@ import { starterKit, displayName } from "../items";
 import { playerArmorClass, playerThac0, startingHp } from "./game/AdndCombat";
 import { CLASS_COL, COL, flatPanel, uiText } from "../gfx/retroUi";
 import { LINE, wrap } from "./ui/theme";
+import { CLASS_CARD } from "./ui/classCard";
 import { Sfx } from "../audio/Sfx";
 
 const ABILITY_DESCRIPTIONS: Record<AbilityKey, string> = {
@@ -173,14 +174,14 @@ export class CharacterSelectScene extends Phaser.Scene {
       this._lines(cx, cy - cardH / 2 + 142, lines, COL.silver, true);
 
       const gear = kit.equipped().filter(it => it.defKey !== 'torch').map(it => displayName(it)).join(', ');
-      this._lines(cx, cy - cardH / 2 + 226, wrap(gear.toUpperCase(), 16).slice(0, 4), COL.grey, true);
+      this._lines(cx, cy - cardH / 2 + CLASS_CARD.gearY, wrap(gear.toUpperCase(), CLASS_CARD.cols).slice(0, CLASS_CARD.gearLines), COL.grey, true);
 
       // Class ability
-      this._lines(cx, cy - cardH / 2 + 316, wrap(cls.classAbility.toUpperCase(), 16).slice(0, 4), COL.cream, true);
+      this._lines(cx, cy - cardH / 2 + CLASS_CARD.abilityY, wrap(cls.classAbility.toUpperCase(), CLASS_CARD.cols).slice(0, CLASS_CARD.abilityLines), COL.cream, true);
 
       // What this class makes of the roll: the prime requisite score, starting hit points, the XP bonus.
       const fit = fits.find(f => f.classKey === key)!;
-      this.container.add(uiText(this, cx, cy - cardH / 2 + 396,
+      this.container.add(uiText(this, cx, cy - cardH / 2 + CLASS_CARD.fitY,
         `${ABILITY_LABELS[fit.prime]} ${fit.score}  HP ${startingHp(key, scores.con)}`, {
           size: 16, color: fit.xpBonus ? COL.lime : COL.white, originX: 0.5,
         }));
