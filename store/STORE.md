@@ -189,3 +189,5 @@ group and send it to Beta App Review (Apple takes one build per version at a tim
    contact; its mail lands in Ryan's Gmail), and both pages say DrawWise LLC publishes the game (Ryan, 2026-11-29).
    The Play listing's own contact is still `rcahalane@civops.io`.
 4. Try the app on a real phone, give the EU trader declaration, and say when to submit (both app records exist).
+
+TestFlight public link (2026-11-30): https://testflight.apple.com/join/77eUu2qq on group "Family and friends", capped at 25 testers, build 11. Shared with the Ectobox team.
