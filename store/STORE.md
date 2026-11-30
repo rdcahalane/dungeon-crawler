@@ -10,7 +10,7 @@ calls; saves stay on the device.
 | Name | Dungeon Crawler (Google Play); **Dungeon Crawler: Hollow King** on the App Store (the short name was taken) |
 | Subtitle (iOS, 30 chars) | The Tomb of the Hollow King |
 | Bundle / application id | `io.civops.dungeoncrawler` |
-| Version | 1.3 live (1.4 build 11 / versionCode 11 built and held; Play's draft still holds 7) |
+| Version | 1.3 live (1.4 build 12 on TestFlight; versionCode 12 built, not uploaded to Play, whose draft still holds 7) |
 | Category | Games: Role Playing (secondary: Adventure) |
 | Price | Free |
 | Orientation | Landscape only, iPhone, iPad and Android phones/tablets |
@@ -126,11 +126,11 @@ Production release 1.4 (versionCode 7, iOS build 7), 2026-11-28, uploaded and br
 `visibilitychange`, Capacitor `pause`, `freeze`; checked on the emulator through Home plus force-stop) and the quest
 board fixed for small screens (paged 3 per page, two CLOSE buttons, tap outside to close; children pinned with
 `pinChildrenToScreen`, because `Container.setScrollFactor(0,0,true)` silently skips them). Still no recorded
-narration, so the voice moves to 1.5 (versionCode 12, iOS build 12).
+narration, so the voice moves to 1.5 (versionCode 13, iOS build 13).
 1.4 build 8 (versionCode 8), 2026-11-29, built from commit 1f39d20 and NOT uploaded to either store (still held):
 pinch and button zoom, the frozen touch MENU fix, and screen buttons no longer walking the hero (stairs DOWN, Marc's
 report). Files: `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-8.{aab,apk,ipa}`. The draft in Play's Publishing
-overview is still build 7: do NOT press "Start full rollout" on it; upload the build 11 AAB (below) in its place first.
+overview is still build 7: do NOT press "Start full rollout" on it; upload the build 12 AAB (below) in its place first.
 Checked in the browser (touch events) and the iOS Simulator (zoom and held buttons; stairs only in the browser). Not
 tried on a physical phone or on Android.
 1.4 build 9 (versionCode 9), 2026-11-29, built from commit c9a309c and NOT uploaded to either store (still held):
@@ -143,12 +143,18 @@ everything in build 9 plus the store-review fixes (a PRIVACY + HELP screen on th
 support pages, whole ability text on the class cards). Files:
 `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-10.{aab,apk,ipa}`. Replaced by build 11. Version numbers and signatures checked; the new screen and the cards checked in the iOS Simulator. The release
 files themselves were not launched, nothing was tried on a physical phone, and builds 8 to 10 were not run on Android.
-1.4 build 11 (versionCode 11), 2026-11-29, built from commit 549165e and NOT uploaded to either store (still held):
+1.4 build 11 (versionCode 11), 2026-11-29, built from commit 549165e; iOS uploaded to TestFlight, nothing to Play:
 build 10 with the help address changed to `admin@drawwise.ai`. Files:
-`~/projects/.dc-builds/1.4/DungeonCrawler-1.4-11.{aab,apk,ipa}`. This replaces builds 7 to 10: upload the build 11 AAB.
-Version numbers, signatures and the address inside all three files checked. Not launched.
+`~/projects/.dc-builds/1.4/DungeonCrawler-1.4-11.{aab,apk,ipa}`. Replaced by build 12. Version numbers, signatures and the address inside all three files checked.
+1.4 build 12 (versionCode 12), 2026-11-29, built from commit dfd7b8e: on touch screens with wide side bars the attack
+button is a second stick in the right bar and the room description sits in the left bar; open panels and dialogs pause
+play until closed (the small corner map does not). iOS uploaded to TestFlight; nothing uploaded to Play. Files:
+`~/projects/.dc-builds/1.4/DungeonCrawler-1.4-12.{aab,apk,ipa}`. This replaces builds 7 to 11: upload the build 12 AAB.
+Version numbers and signatures checked. The side stick, side text and pause were checked in the browser, the stick and
+text also in the iOS Simulator (debug build). In-world dialogs were covered by unit tests only. The release files were
+not launched in a simulator, and nothing was tried on a physical phone by Claude or on Android.
 iOS: bundle id `io.civops.dungeoncrawler` registered through the API (3Z3XSQ8HAW, team A9473TZMF6). The signed
-1.4 (11) IPA is at `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-11.ipa` (it replaces builds 7 to 10), built with the no-Xcode-window recipe (fourth-pool
+1.4 (12) IPA is at `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-12.ipa` (it replaces builds 7 to 11), built with the no-Xcode-window recipe (fourth-pool
 memory `reference_ios_build_upload.md`: archive with `CODE_SIGNING_ALLOWED=NO`, `codesign -f -s -` with only
 application-identifier and team-identifier, `-exportArchive` under a clean PATH). To upload a later build:
 `env PATH=/usr/bin:/bin:/usr/sbin:/sbin xcrun altool --upload-app -f <ipa> -t ios --apiKey 34S5VDDQP5 --apiIssuer 0a351dd0-2565-4af9-8797-06ba0e32f8b1`.
@@ -163,13 +169,15 @@ App Store Connect app id `6840803629`, SKU `dungeon-crawler-ios-1`, in the DrawW
 promotional text, the three links, copyright "2026 DrawWise LLC", content rights (no third-party content), age rating
 (13+ in 172 countries, 16+ Vietnam, Brazil A14, Korea 12+; 12+ before OS 26), free price, 174 countries (China
 mainland off: it asks games for local filings), manual release after approval, review contact (the DrawWise one) and
-notes, five iPhone 6.9" and five iPad 13" screenshots, build 11 attached. App Privacy is saved as Data Not Collected
+notes, five iPhone 6.9" and five iPad 13" screenshots, build 12 attached. App Privacy is saved as Data Not Collected
 but **not yet published** (button top right of App Privacy). The EU Digital Services Act trader status is not provided
 for this app (27 EU storefronts report `TRADER_STATUS_NOT_PROVIDED`).
-TestFlight: internal group "Team" (all builds), tester rdcahalane@gmail.com invited 2026-11-29; build 11 is
-`IN_BETA_TESTING`. New uploads reach the group automatically.
-Outside testers: group "Family and friends" (id 3f479c97-c18d-4b94-9880-143c0ef9ac0a) exists with nobody in it; test
-information and review contact filled. Inviting someone there needs build 11 sent to Beta App Review first (not sent).
+TestFlight: internal group "Team" (all builds), tester rdcahalane@gmail.com invited 2026-11-29; builds 11 and 12 are
+`IN_BETA_TESTING` there. New uploads reach the group automatically.
+Outside testers: group "Family and friends" (id 3f479c97-c18d-4b94-9880-143c0ef9ac0a). Marc Cahalane added 2026-11-29
+with build 11, which was sent to Beta App Review the same day (Ryan approved) and is `WAITING_FOR_REVIEW`; his email
+invite goes out when Apple approves it. Build 12 is `READY_FOR_BETA_SUBMISSION`: once build 11 clears, add it to this
+group and send it to Beta App Review (Apple takes one build per version at a time; leave build 11's review in place).
 
 ## What only Ryan can do (hard gates)
 
