@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SUPPORT_EMAIL } from "@/game/links";
 
 export const metadata: Metadata = {
   title: "Privacy - Dungeon Crawler",
@@ -13,6 +14,7 @@ export default function PrivacyPage() {
     <main className="doc-page">
       <div className="mx-auto max-w-2xl px-4 py-10 leading-relaxed">
       <h1 className="arcade-text text-[#f4c42c] text-xl mb-6">Dungeon Crawler: privacy</h1>
+      <p>Dungeon Crawler is published by DrawWise LLC.</p>
 
       <h2 className="text-lg text-[#fff08c] mt-6 mb-2">The iPhone, iPad and Android apps</h2>
       <p>
@@ -35,7 +37,9 @@ export default function PrivacyPage() {
 
       <h2 className="text-lg text-[#fff08c] mt-6 mb-2">Contact</h2>
       <p>
-        Questions or deletion requests: <a className="underline" href="mailto:privacy@civops.io">privacy@civops.io</a>
+        Questions or deletion requests: <a className="underline" href={`mailto:${SUPPORT_EMAIL}?subject=Dungeon%20Crawler`}>
+          {SUPPORT_EMAIL}
+        </a>
       </p>
 
       <p className="mt-8 text-sm text-[#7d7890]">Last updated 29 November 2026.</p>

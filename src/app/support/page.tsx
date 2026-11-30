@@ -13,6 +13,7 @@ export default function SupportPage() {
     <main className="doc-page">
       <div className="mx-auto max-w-2xl px-4 py-10 leading-relaxed">
       <h1 className="arcade-text text-[#f4c42c] text-xl mb-6">Dungeon Crawler: support</h1>
+      <p>Dungeon Crawler is published by DrawWise LLC.</p>
 
       <h2 className="text-lg text-[#fff08c] mt-6 mb-2">Contact us</h2>
       <p>

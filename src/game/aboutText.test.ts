@@ -13,7 +13,7 @@ describe("privacy and help screen", () => {
       }
     });
     it(`${native ? "app" : "web"} text names a way to get help`, () => {
-      expect(lines.join(" ")).toContain("PRIVACY@CIVOPS.IO");
+      expect(lines.join(" ")).toContain("ADMIN@DRAWWISE.AI");
     });
   }
   it("links to the public https pages", () => {
