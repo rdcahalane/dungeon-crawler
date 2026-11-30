@@ -168,6 +168,8 @@ but **not yet published** (button top right of App Privacy). The EU Digital Serv
 for this app (27 EU storefronts report `TRADER_STATUS_NOT_PROVIDED`).
 TestFlight: internal group "Team" (all builds), tester rdcahalane@gmail.com invited 2026-11-29; build 11 is
 `IN_BETA_TESTING`. New uploads reach the group automatically.
+Outside testers: group "Family and friends" (id 3f479c97-c18d-4b94-9880-143c0ef9ac0a) exists with nobody in it; test
+information and review contact filled. Inviting someone there needs build 11 sent to Beta App Review first (not sent).
 
 ## What only Ryan can do (hard gates)
 
