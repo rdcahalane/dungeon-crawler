@@ -166,6 +166,8 @@ mainland off: it asks games for local filings), manual release after approval, r
 notes, five iPhone 6.9" and five iPad 13" screenshots, build 11 attached. App Privacy is saved as Data Not Collected
 but **not yet published** (button top right of App Privacy). The EU Digital Services Act trader status is not provided
 for this app (27 EU storefronts report `TRADER_STATUS_NOT_PROVIDED`).
+TestFlight: internal group "Team" (all builds), tester rdcahalane@gmail.com invited 2026-11-29; build 11 is
+`IN_BETA_TESTING`. New uploads reach the group automatically.
 
 ## What only Ryan can do (hard gates)
 
