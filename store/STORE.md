@@ -15,7 +15,8 @@ calls; saves stay on the device.
 | Price | Free |
 | Orientation | Landscape only, iPhone, iPad and Android phones/tablets |
 | Privacy policy URL | https://dungeon.civops.io/privacy |
-| Support / marketing URL | https://dungeon.civops.io |
+| Support URL | https://dungeon.civops.io/support |
+| Marketing URL | https://dungeon.civops.io |
 
 ## Build
 
@@ -70,17 +71,29 @@ A pixel-art tomb crawl with old-school tabletop rules: roll your hero, read the 
 
 - **Apple App Privacy:** Data Not Collected.
 - **Google Play Data safety:** no data collected, no data shared.
-- **Apple age rating:** Cartoon or Fantasy Violence: Infrequent/Mild; everything else None. Expected result 9+.
-- **IARC (Google Play):** fantasy violence against non-human creatures, no blood detail beyond pixel art, no
-  gambling, no user interaction, no purchases. Expected: Everyone 10+ / PEGI 7.
+- **Apple age rating** (answered from the game's content and consistent with what Google was told):
+  Cartoon or Fantasy Violence: Frequent (combat is the game, against monsters and human cultists). Guns or Other
+  Weapons: Frequent (swords, maces and the like; no guns). Horror/Fear Themes: Frequent (a tomb of the undead).
+  Alcohol, Tobacco, or Drug Use or References: Infrequent (the tavern, a few mentions of ale). Everything else None;
+  no gambling or loot boxes; no web access inside the app (the privacy and support buttons open the phone's browser),
+  user content, chat, ads or location. Expected result **13+** (Apple's table for OS 26 and later, read 2026-11-29).
+- **IARC (Google Play), as declared 2026-11-16:** fantasy violence incl. human cultists and giant rats/bats, scary
+  elements often, rare alcohol references, no blood, no gambling, no user interaction, no purchases. Target audience
+  13+. The certificate in the Play console is the record of the rating issued.
 - **Ads:** none. **In-app purchases:** none. **Sign-in:** none (so Apple's account-deletion rule does not apply).
 
 ## Screenshots (`store/screenshots/`, landscape, taken in the Simulator)
 
-- iPhone 6.9" (2868x1320): title, classes, abilities, tavern, dungeon (`iphone-69-*.png`)
-- iPad 13" (2752x2064): title, classes, tavern, dungeon (`ipad-13-*.png`)
+Retaken 2026-11-29 from commit f051e43, in this order: title, abilities, classes, tavern, dungeon.
+
+- iPhone 6.9" (2868x1320): `iphone-69-*.png`
+- iPad 13" (2752x2064): `ipad-13-*.png`
 - Google Play phone (2868x1613, 16:9, the iPhone set letterboxed; Play now wants 16:9): `play-16x9-*.png`; icon
   `play-icon-512.png`; feature graphic `play-feature-1024x500.png`. The older 2:1 `play-phone-*.png` are unused.
+
+The live Play listing still shows the older screenshots: replace them when the held release is sent. To retake them
+without sound while the switches read ON, build once with `comp.connect(ctx.destination)` removed from `Sfx.ts` and
+`window.speechSynthesis.speak` stubbed in `native/main.tsx`, then restore both files; never ship that build.
 
 ## Google Play status (2026-11-16)
 
