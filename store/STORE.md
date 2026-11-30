@@ -7,7 +7,7 @@ calls; saves stay on the device.
 
 | | |
 |---|---|
-| Name | Dungeon Crawler |
+| Name | Dungeon Crawler (Google Play); **Dungeon Crawler: Hollow King** on the App Store (the short name was taken) |
 | Subtitle (iOS, 30 chars) | The Tomb of the Hollow King |
 | Bundle / application id | `io.civops.dungeoncrawler` |
 | Version | 1.3 live (1.4 build 11 / versionCode 11 built and held; Play's draft still holds 7) |
@@ -150,12 +150,22 @@ Version numbers, signatures and the address inside all three files checked. Not 
 iOS: bundle id `io.civops.dungeoncrawler` registered through the API (3Z3XSQ8HAW, team A9473TZMF6). The signed
 1.4 (11) IPA is at `~/projects/.dc-builds/1.4/DungeonCrawler-1.4-11.ipa` (it replaces builds 7 to 10), built with the no-Xcode-window recipe (fourth-pool
 memory `reference_ios_build_upload.md`: archive with `CODE_SIGNING_ALLOWED=NO`, `codesign -f -s -` with only
-application-identifier and team-identifier, `-exportArchive` under a clean PATH). Held, same as Android. Not uploaded yet: App Store Connect
-has no app record (the API cannot create one) and the web UI needs Ryan signed in. After the record exists:
+application-identifier and team-identifier, `-exportArchive` under a clean PATH). To upload a later build:
 `env PATH=/usr/bin:/bin:/usr/sbin:/sbin xcrun altool --upload-app -f <ipa> -t ios --apiKey 34S5VDDQP5 --apiIssuer 0a351dd0-2565-4af9-8797-06ba0e32f8b1`.
 Build releases from a clean worktree at a pushed commit (`git worktree add`, `cp -cR node_modules`, copy
 `android/local.properties`, `android/keystore.properties` and `android/capacitor-cordova-android-plugins`):
 `deploy-canoe.sh` and `native:sync` both take the working tree as it is, uncommitted edits included.
+
+## App Store status (2026-11-29)
+
+App Store Connect app id `6840803629`, SKU `dungeon-crawler-ios-1`, in the DrawWise LLC account. Version 1.4 is
+**Prepare for Submission and has not been submitted**. Filled in: subtitle, categories, description, keywords,
+promotional text, the three links, copyright "2026 DrawWise LLC", content rights (no third-party content), age rating
+(13+ in 172 countries, 16+ Vietnam, Brazil A14, Korea 12+; 12+ before OS 26), free price, 174 countries (China
+mainland off: it asks games for local filings), manual release after approval, review contact (the DrawWise one) and
+notes, five iPhone 6.9" and five iPad 13" screenshots, build 11 attached. App Privacy is saved as Data Not Collected
+but **not yet published** (button top right of App Privacy). The EU Digital Services Act trader status is not provided
+for this app (27 EU storefronts report `TRADER_STATUS_NOT_PROVIDED`).
 
 ## What only Ryan can do (hard gates)
 
@@ -166,4 +176,4 @@ Build releases from a clean worktree at a pushed commit (`git worktree add`, `cp
 3. Nothing for mail: the privacy page, the support page and the app name `admin@drawwise.ai` (DrawWise's store
    contact; its mail lands in Ryan's Gmail), and both pages say DrawWise LLC publishes the game (Ryan, 2026-11-29).
    The Play listing's own contact is still `rcahalane@civops.io`.
-4. In Xcode, choose the signing team; in App Store Connect and Play Console, create the app records and submit.
+4. Try the app on a real phone, give the EU trader declaration, and say when to submit (both app records exist).
