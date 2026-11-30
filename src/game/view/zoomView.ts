@@ -6,6 +6,7 @@
 import * as Phaser from "phaser";
 import { isTouchDevice } from "../touch";
 import { uiState } from "../scenes/ui/uiState";
+import { isPageControl } from "../offCanvas";
 import { PinchTracker, clampZoom, defaultZoom, readZoom, writeZoom, type Finger } from "./zoom";
 
 /** Set the world zoom, remember it, and tell the HUD. */
@@ -39,7 +40,9 @@ export function attachZoomView(scene: Phaser.Scene, opts: { isBlocked: () => boo
       for (const p of scene.input.manager.pointers) {
         // A thumb on the pad or the hotbar is playing, not pinching.
         // Nor is the thumb that is walking with the stick.
-        if (p.isDown && p.wasTouch && p.id !== uiState.stickPointerId && !uiState.isOverUi(p.downX, p.downY)) {
+        // Nor one on a button beside the game (the attack stick).
+        if (p.isDown && p.wasTouch && p.id !== uiState.stickPointerId && !uiState.isOverUi(p.downX, p.downY)
+          && !isPageControl(p.downElement)) {
           fingers.push({ id: p.id, x: p.x, y: p.y });
         }
       }

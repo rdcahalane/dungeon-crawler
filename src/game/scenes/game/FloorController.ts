@@ -60,6 +60,10 @@ export class FloorController {
   }
 
   /** True while the rest dialog has the game paused. */
+  /** True once a Scroll of Recall is carrying the hero out. */
+  get recalling(): boolean {
+    return this._recalling;
+  }
   get restDialogOpen(): boolean {
     return this._restDialogOpen;
   }

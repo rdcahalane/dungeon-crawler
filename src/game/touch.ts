@@ -100,6 +100,29 @@ export function tapAction(action: TouchAction, target: EventTargetLike | null = 
   setTimeout(release, TAP_HOLD_MS);
 }
 
+/** How often a held attack presses again. The swing cooldown buffers the request, so this only has to be shorter. */
+export const SWING_REPEAT_MS = 140;
+
+/**
+ * Hold an action down and keep pressing it, which is what "hold to keep swinging" means with the mouse. Returns the
+ * function that lets go. Each repeat lifts the key and presses it afresh, the way `Player.tryAttack` reads it.
+ */
+export function holdSwings(action: TouchAction, target: EventTargetLike | null = defaultTarget()): () => void {
+  let held = true;
+  let release: (() => void) | undefined = pressAction(action, target);
+  const timer = setInterval(() => {
+    release?.();
+    release = undefined;
+    setTimeout(() => { if (held && !release) release = pressAction(action, target); }, TAP_HOLD_MS / 2);
+  }, SWING_REPEAT_MS);
+  return () => {
+    held = false;
+    clearInterval(timer);
+    release?.();
+    release = undefined;
+  };
+}
+
 // ── Touch detection ──────────────────────────────────────────────────────────────────────────────────
 
 export interface TouchEnv {

@@ -71,10 +71,16 @@ const TAVERN: PadButtonDef[] = [
   { id: "menu", label: "MENU", action: null, col: 0, row: 1 },
 ];
 
-export function padButtons(mode: PadMode, classKey: string | undefined): PadButtonDef[] {
+/**
+ * `sideAttack`: ATTACK is out beside the game, so it leaves the pad and the rest of the bottom row slides over into the
+ * corner it had.
+ */
+export function padButtons(mode: PadMode, classKey: string | undefined, sideAttack = false): PadButtonDef[] {
   if (mode === "tavern") return TAVERN.slice();
   const extra = classKey ? SPECIAL[classKey] : undefined;
-  return extra ? [...DUNGEON, extra] : DUNGEON.slice();
+  const all = extra ? [...DUNGEON, extra] : DUNGEON.slice();
+  if (!sideAttack) return all;
+  return all.filter((b) => b.id !== "attack").map((b) => (b.row === 0 ? { ...b, col: b.col - 1 } : b));
 }
 
 export interface PadRect { x: number; y: number; w: number; h: number }

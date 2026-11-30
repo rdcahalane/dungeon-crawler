@@ -21,7 +21,9 @@ import { MenuPanel } from "./ui/MenuPanel";
 import { HelpPanel } from "./ui/HelpPanel";
 import { TouchPad, type PadState } from "./ui/TouchPad";
 import { StickView } from "./ui/StickView";
+import { SideAttack } from "./ui/SideAttack";
 import { dungeonActVerb } from "./ui/touchPadLayout";
+import { panelHold, type Panel } from "./ui/worldHold";
 import { isTouchDevice } from "../touch";
 import { buildHotbar, isCasterClass, legacySpellSlots, type SpellSlotInfo } from "./ui/hotbar";
 import { hudLog } from "./ui/messageLog";
@@ -83,7 +85,7 @@ export interface HUDData {
 interface GameSceneLike extends Phaser.Scene { gameContext?: GameContext; gameEvents?: GameEventBus }
 interface TavernSceneLike extends Phaser.Scene { player?: Player; actVerb?: () => string | null }
 
-type Panel = "inventory" | "spellbook" | "quest" | "shop" | "inn" | "menu" | "help";
+const PANELS: Panel[] = ["inventory", "spellbook", "quest", "shop", "inn", "menu", "help"];
 
 export class HUDScene extends Phaser.Scene {
   /** True while a HUD panel is open (or just closed): the game ignores clicks then. */
@@ -106,10 +108,15 @@ export class HUDScene extends Phaser.Scene {
   private innkeeper?: InnkeeperPanel;
   private menu?: MenuPanel;
   private help?: HelpPanel;
-  /** True while the menu or its help page holds the dungeon still (Esc or the touch MENU). */
+  /** True while an open panel holds the dungeon still. */
   private pausedGame = false;
+  /** True while the menu or its help page also holds every sound. */
+  private hushed = false;
   private pad?: TouchPad;
   private stickView?: StickView;
+  /** ATTACK beside the game, on screens with room for it. */
+  private sideAttack?: SideAttack;
+  private sideFits = false;
   private touch = false;
   private last?: HUDData;
   private cleanups: Array<() => void> = [];
@@ -123,7 +130,10 @@ export class HUDScene extends Phaser.Scene {
     registerRetroFont(this);
     this.last = undefined;
     this.inv = this.book = this.quest = this.shop = this.innkeeper = this.menu = this.help = undefined;
+    this.pausedGame = this.hushed = false;
     this.pad = undefined;
+    this.sideAttack = undefined;
+    this.sideFits = false;
     this.touch = isTouchDevice();
     // Mouse plus one pointer is all Phaser tracks by default. A held ATTACK finger and a walking finger need three.
     if (this.touch) this.input.addPointer(2);
@@ -138,7 +148,12 @@ export class HUDScene extends Phaser.Scene {
     this.hotbar = new HotbarView(this, (i) => this.useBelt(i), (i) => this.useSpell(i));
     this.minimap = new Minimap(this);
     this.buildButtons();
-    if (this.touch) this.pad = new TouchPad(this, () => this.padState(), () => this.toggle("menu"));
+    if (this.touch) {
+      this.pad = new TouchPad(this, () => this.padState(), () => this.toggle("menu"));
+      const icon = this.textures.exists("item_sword") ? this.textures.getBase64("item_sword") : undefined;
+      this.sideAttack = new SideAttack(this.game.canvas, icon);
+      this.cleanups.push(() => globalThis.document?.body.classList.remove("dc-covered"));
+    }
     this.stickView = new StickView(this);
 
     // I, B, M, Q and Esc ride a raw window listener, not the Phaser key plugin: that is how the mechanism lane reads keys,
@@ -214,6 +229,7 @@ export class HUDScene extends Phaser.Scene {
     this.hotbar.destroy();
     this.pad?.destroy();
     this.stickView?.destroy();
+    this.sideAttack?.destroy();
     this.menu?.destroy();
     uiState.reset();
   }
@@ -289,12 +305,10 @@ export class HUDScene extends Phaser.Scene {
         close: () => this.close("menu"),
       });
       this.menu.open();
-      this.setPaused(true);
     } else if (panel === "help") {
       this.help?.destroy();
       this.help = new HelpPanel(this, () => this.close("help"));
       this.help.open();
-      this.setPaused(true);
     } else if (panel === "quest") {
       this.quest = new QuestPanel(this, this.last?.activeQuests ?? [], this.last?.completedQuests ?? [], () => this.close("quest"));
       this.quest.open();
@@ -312,6 +326,7 @@ export class HUDScene extends Phaser.Scene {
     }
     uiState.setPanel(true, panel !== "quest");
     this.gameScene()?.gameEvents?.emit("ui_open", { panel });
+    this.holdForPanels();
   }
 
   private isOpen(panel: Panel): boolean {
@@ -332,20 +347,32 @@ export class HUDScene extends Phaser.Scene {
     else if (panel === "spellbook") this.book?.close();
     else if (panel === "shop") this.shop?.close();
     else if (panel === "inn") this.innkeeper?.close();
-    else if (panel === "menu") { this.menu?.close(); this.setPaused(false); }
-    else if (panel === "help") { this.help?.close(); this.setPaused(false); }
+    else if (panel === "menu") this.menu?.close();
+    else if (panel === "help") this.help?.close();
     else { this.quest?.destroy(); this.quest = undefined; }
     uiState.setPanel(false);
     this.gameScene()?.gameEvents?.emit("ui_close", { panel });
+    this.holdForPanels();
   }
 
-  /** The menu is the pause: the dungeon stops, every sound freezes and the narrator stops reading. */
+  /**
+   * Any open panel stops the dungeon, so nothing can hit a hero whose view is covered. The menu is the pause proper:
+   * with it (or its help page) every sound freezes too and the narrator stops reading.
+   */
+  private holdForPanels() {
+    const hold = panelHold(PANELS.filter((p) => this.isOpen(p)));
+    if (hold.sound !== this.hushed) {
+      this.hushed = hold.sound;
+      Sfx.setPaused(hold.sound);
+      if (hold.sound) narrator.stop();
+    }
+    this.setPaused(hold.world);
+  }
+
   private setPaused(on: boolean) {
     if (on === this.pausedGame) return;
     this.pausedGame = on;
-    Sfx.setPaused(on);
     if (on) {
-      narrator.stop();
       // Paused counts: the menu row for help resumes and pauses again before either has landed.
       if (this.scene.isActive("GameScene") || this.scene.isPaused("GameScene")) this.scene.pause("GameScene");
     } else if (this.scene.isActive("GameScene") || this.scene.isPaused("GameScene")) {
@@ -355,7 +382,7 @@ export class HUDScene extends Phaser.Scene {
   }
 
   private closeAll() {
-    for (const p of ["inventory", "spellbook", "quest", "shop", "inn", "menu", "help"] as Panel[]) this.close(p);
+    for (const p of PANELS) this.close(p);
   }
 
   /** The tavern asks for its innkeeper dialog or the shop (`TavernScene` calls this). */
@@ -411,7 +438,7 @@ export class HUDScene extends Phaser.Scene {
     } else if (!ctx) {
       actVerb = (this.scene.get("TavernScene") as TavernSceneLike | undefined)?.actVerb?.() ?? null;
     }
-    return { visible: inGame && !busy, mode, classKey: this.last?.classKey, actVerb };
+    return { visible: inGame && !busy, mode, classKey: this.last?.classKey, actVerb, sideAttack: this.sideFits };
   }
 
   // ── Data ───────────────────────────────────────────────────────────────────
@@ -444,6 +471,8 @@ export class HUDScene extends Phaser.Scene {
   }
 
   update() {
+    // A Scroll of Recall read from the pack: the trip to the tavern happens in the dungeon scene, so let it run.
+    if (this.pausedGame && this.ctx()?.floor?.recalling) this.closeAll();
     if (this.registry.get("pauseOnArrival") && this.ctx()) {
       this.registry.remove("pauseOnArrival");
       this.toggle("menu");
@@ -452,6 +481,12 @@ export class HUDScene extends Phaser.Scene {
     this.logView.update(Date.now());
     this.target.update(uiState.hover);
     this.minimap.update(this.ctx(), now);
+    if (this.sideAttack) {
+      const s = this.padState();
+      this.sideFits = this.sideAttack.update(s.mode === "dungeon", s.visible);
+      // The room card beside the game steps aside while a panel or dialog is up (globals.css).
+      globalThis.document?.body.classList.toggle("dc-covered", !s.visible);
+    }
     this.pad?.update();
     this.stickView?.update(uiState.isBlocking() ? null : uiState.stick);
     if (this.last) this.orb.update(this.last.hp, this.last.maxHp, now);

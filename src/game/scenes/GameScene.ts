@@ -27,6 +27,7 @@ import { WaterController } from "./game/WaterController";
 import { PartyController } from "./game/PartyController";
 import { NarratorController } from "./game/NarratorController";
 import { buildHudExtras } from "./game/AdndHud";
+import { dialogOpen } from "./ui/worldHold";
 
 interface GameSceneInit {
   floor?: number;
@@ -53,6 +54,8 @@ export class GameScene extends Phaser.Scene {
   private persist: GameContext["persist"] = GameScene.emptyPersist();
   private initData: GameSceneInit = {};
   private readonly bus = new GameEventBus();
+  /** True while a dialog drawn in this scene holds the world still. */
+  private held = false;
 
   constructor() {
     super({ key: "GameScene" });
@@ -114,6 +117,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    this.holdWorld(false); // the scene object is reused: never start a floor held
     const sf = this.initData.persistedStats?.savedDungeons?.[this.currentFloor];
     if (this.initData.persistedStats) {
       this.initData.persistedStats.runDeepestFloor = Math.max(this.initData.persistedStats.runDeepestFloor ?? 0, this.currentFloor);
@@ -315,13 +319,33 @@ export class GameScene extends Phaser.Scene {
 
   // ── Update loop ───────────────────────────────────────────────────────────
 
+  /**
+   * Freeze or free the world under an in-scene dialog: bodies, timers and tweens. The scene itself keeps running,
+   * because the dialog needs its taps and keys (the HUD's own panels pause the whole scene instead).
+   */
+  private holdWorld(on: boolean) {
+    // Asked again every held frame: a hit freeze that ends under the dialog would otherwise start the bodies moving.
+    if (on && !this.physics.world.isPaused) this.physics.world.pause();
+    if (on === this.held) return;
+    this.held = on;
+    this.time.paused = on;
+    if (on) {
+      this.tweens.pauseAll();
+      this.ctx.input.halt();
+    } else {
+      this.physics.world.resume();
+      this.tweens.resumeAll();
+    }
+  }
+
   update(_time: number, delta: number) {
     const ctx = this.ctx;
     const player: Player | undefined = ctx?.player;
-    if (!player || player.stats.hp <= 0) return;
-    if (ctx.floor.restDialogOpen) return; // pause all gameplay during rest dialog
-    if (ctx.rooms.boonDialogOpen) return; // choose a build-defining reward before continuing
-    if (ctx.rooms.shrineDialogOpen) return;
+    if (!player) return;
+    // A hero who died paying a shrine's price must not leave the death sequence frozen.
+    const dead = player.stats.hp <= 0;
+    this.holdWorld(!dead && dialogOpen(ctx));
+    if (dead || this.held) return;
 
     ctx.input.update(delta); // placeholder: runs before the player so it can set movement intent
     player.update(delta);

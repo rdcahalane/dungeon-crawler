@@ -8,7 +8,7 @@ import { activateBeltSlot } from "../ui/panelHost";
 import { uiState } from "../ui/uiState";
 import { WorldPress } from "./worldPress";
 import { ThumbStick } from "../ui/thumbStick";
-import { isOffCanvas, isPageControl } from "../../offCanvas";
+import { isOffCanvas, isPageControl, isSideCard } from "../../offCanvas";
 
 /** Distance from the destination at which click-to-move stops. */
 const ARRIVE_PX = 6;
@@ -82,7 +82,7 @@ export class InputController {
   private onTouchDown(p: Phaser.Input.Pointer): void {
     if (this.isBlocked() || uiState.isOverControl(p.x, p.y)) return;
     const { width, height } = this.ctx.scene.scale;
-    const onPanel = uiState.isOverUi(p.x, p.y) || isOffCanvas(p.x, p.y, width, height);
+    const onPanel = uiState.isOverUi(p.x, p.y) || isOffCanvas(p.x, p.y, width, height) || isSideCard(p.downElement);
     this.ctx.scene.cameras.main.getWorldPoint(p.x, p.y, this.world);
     const foe = onPanel ? null : this.enemyAt(this.world.x, this.world.y);
     const role = this.stick.press(p, performance.now(), { acts: !!foe, tappable: !onPanel, aim: this.world });
@@ -116,7 +116,22 @@ export class InputController {
     scene.input.on("pointerdown", this.onPointerDown);
     scene.input.on("pointerdownoutside", this.onPointerOutside);
     scene.events.on(Phaser.Scenes.Events.PAUSE, this.dropStick);
+    scene.events.on(Phaser.Scenes.Events.RESUME, this.releaseKeys);
   }
+
+  /** A dialog has frozen the world: let go of the stick, the walk to a click and any swing still asked for. */
+  halt(): void {
+    this.dropStick();
+    this.press.drop();
+    this.pressed = false;
+    this.stop();
+    if (this.ctx.player) this.ctx.player.attackRequested = false;
+  }
+
+  /** A key let go while the scene was paused was never heard: start again with every key up. */
+  private releaseKeys = (): void => {
+    this.ctx.scene.input.keyboard?.resetKeys();
+  };
 
   update(delta: number): void {
     void delta;
@@ -206,6 +221,7 @@ export class InputController {
     this.ctx.scene.input.off("pointerdown", this.onPointerDown);
     this.ctx.scene.input.off("pointerdownoutside", this.onPointerOutside);
     this.ctx.scene.events.off(Phaser.Scenes.Events.PAUSE, this.dropStick);
+    this.ctx.scene.events.off(Phaser.Scenes.Events.RESUME, this.releaseKeys);
     this.dropStick();
     this.press.drop();
     this.setKeyLock(false);

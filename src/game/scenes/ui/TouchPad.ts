@@ -7,7 +7,7 @@
  * "hold to keep swinging" means with the mouse. Every other button is a tap.
  */
 import * as Phaser from "phaser";
-import { TAP_HOLD_MS, pressAction, tapAction } from "../../touch";
+import { holdSwings, tapAction } from "../../touch";
 import { UI, drawBox, iconAt, label } from "./theme";
 import { uiState } from "./uiState";
 import {
@@ -21,9 +21,6 @@ function loadCompact(): boolean {
 }
 
 const DEPTH = 30;
-/** How often a held ATTACK presses again. The swing cooldown buffers the request, so this only has to be shorter. */
-const REPEAT_MS = 140;
-
 export interface PadState {
   /** Draw the pad and take taps. False while a panel or dialog is open. */
   visible: boolean;
@@ -31,6 +28,8 @@ export interface PadState {
   classKey?: string;
   /** What the action button would do now ("OPEN", "TALK"); null dims it. Undefined keeps its own label. */
   actVerb?: string | null;
+  /** ATTACK is out in the bar beside the game (`SideAttack.ts`): leave it off the pad. */
+  sideAttack?: boolean;
 }
 
 interface View {
@@ -43,7 +42,6 @@ interface View {
   dim?: boolean;
   down: boolean;
   release?: () => void;
-  timer?: Phaser.Time.TimerEvent;
 }
 
 export class TouchPad {
@@ -59,7 +57,7 @@ export class TouchPad {
   /** Call every frame: rebuild when the class or mode changes, show or hide, let go of keys when hidden. */
   update(): void {
     const s = this.state();
-    const sig = `${s.mode}|${s.classKey ?? ""}`;
+    const sig = `${s.mode}|${s.classKey ?? ""}|${s.sideAttack ? "side" : ""}`;
     if (sig !== this.sig) { this.rebuild(s); this.sig = sig; }
     if (s.visible !== this.shown) this.setShown(s.visible);
     if (s.actVerb !== undefined) this.showVerb(s.actVerb);
@@ -98,7 +96,7 @@ export class TouchPad {
   private rebuild(s: PadState): void {
     this.clear();
     this.mode = s.mode;
-    for (const def of padButtons(s.mode, s.classKey)) this.views.push(this.build(def));
+    for (const def of padButtons(s.mode, s.classKey, s.sideAttack)) this.views.push(this.build(def));
     if (s.mode === "dungeon") this.buildToggle();
     this.shown = true;
     this.setShown(s.visible);
@@ -190,20 +188,8 @@ export class TouchPad {
     this.paint(v);
     const { action } = v.def;
     if (!action) { this.onMenu(); return; }
-    if (v.def.hold) {
-      v.release = pressAction(action);
-      v.timer = this.scene.time.addEvent({
-        delay: REPEAT_MS, loop: true,
-        callback: () => {
-          // Lift and press again so every swing is a fresh key press, the way `Player.tryAttack` reads it.
-          v.release?.();
-          v.release = undefined;
-          window.setTimeout(() => { if (v.down && !v.release) v.release = pressAction(action); }, TAP_HOLD_MS / 2);
-        },
-      });
-    } else {
-      tapAction(action);
-    }
+    if (v.def.hold) v.release = holdSwings(action);
+    else tapAction(action);
   }
 
   private lift(v: View): void {
@@ -214,8 +200,6 @@ export class TouchPad {
   private releaseView(v: View): void {
     const was = v.down;
     v.down = false;
-    v.timer?.remove(false);
-    v.timer = undefined;
     v.release?.();
     v.release = undefined;
     if (was) this.paint(v);

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { KEY_TABLE, buildKeyInit, detectTouch, keySpecFor, pressAction, tapAction, TAP_HOLD_MS, type TouchAction } from "./touch";
+import { describe, expect, it, vi } from "vitest";
+import { KEY_TABLE, SWING_REPEAT_MS, buildKeyInit, detectTouch, holdSwings, keySpecFor, pressAction, tapAction, TAP_HOLD_MS, type TouchAction } from "./touch";
 import { PAD_BOTTOM, PAD_BTN_H, PAD_BTN_W, padButtons, padRect } from "./scenes/ui/touchPadLayout";
 
 describe("detectTouch", () => {
@@ -102,6 +102,50 @@ describe("dispatch", () => {
     } finally {
       g.KeyboardEvent = saved;
     }
+  });
+});
+
+describe("a held attack", () => {
+  it("keeps pressing afresh until let go, and ends with the key up", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("KeyboardEvent", class {
+      keyCode = 32; which = 32;
+      constructor(readonly type: string) {}
+    });
+    try {
+      const seen: string[] = [];
+      const target = { dispatchEvent: (e: Event) => { seen.push(e.type); return true; } };
+      const letGo = holdSwings("attack", target);
+      expect(seen).toEqual(["keydown"]);
+      vi.advanceTimersByTime(SWING_REPEAT_MS + TAP_HOLD_MS);
+      expect(seen).toEqual(["keydown", "keyup", "keydown"]);
+      // Let go between a lift and the next press: no key comes down afterwards.
+      vi.advanceTimersByTime(SWING_REPEAT_MS - TAP_HOLD_MS);
+      letGo();
+      vi.advanceTimersByTime(SWING_REPEAT_MS * 3);
+      expect(seen).toEqual(["keydown", "keyup", "keydown", "keyup"]);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("pad layout with the attack stick beside the game", () => {
+  it("drops ATTACK and slides the bottom row into its corner", () => {
+    const pad = padButtons("dungeon", "cleric", true);
+    expect(pad.some((b) => b.id === "attack")).toBe(false);
+    const at = (id: string) => pad.find((b) => b.id === id);
+    expect(at("use")).toMatchObject({ col: 0, row: 0 });
+    expect(at("potion")).toMatchObject({ col: 1, row: 0 });
+    expect(at("search")).toMatchObject({ col: 0, row: 1 });
+    expect(new Set(pad.map((b) => `${b.col},${b.row}`)).size).toBe(pad.length);
+    // The layout the next screen without a bar gets is untouched.
+    expect(padButtons("dungeon", "cleric").find((b) => b.id === "use")).toMatchObject({ col: 1, row: 0 });
+  });
+
+  it("leaves the tavern pad alone", () => {
+    expect(padButtons("tavern", "fighter", true)).toEqual(padButtons("tavern", "fighter"));
   });
 });
 

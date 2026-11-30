@@ -3,7 +3,9 @@
  * walks into a room worth remarking on, or draws the Hollow King's notice. The text lives in `world/roomText.ts`;
  * the voice is `audio/Narrator.ts`; the rules and the queue are in `narrationRules.ts`.
  *
- * The box is a parchment panel at top centre below the HUD. It never pauses the game and never takes the keyboard.
+ * The box is a parchment panel in the right margin of the game; on a touch screen it goes in the black bar to the left
+ * of the game (`ui/storyCard.ts`), or in the left margin when the screen has no such bar. It never pauses the game and
+ * never takes the keyboard.
  * Keys (raw window listener, like the HUD's): V voice on/off, Z read the last narration again. Both stand down while
  * a text prompt or an in-scene modal or a HUD panel is open.
  */
@@ -18,6 +20,7 @@ import { narrator as sharedNarrator, type Narrator } from "../../audio/Narrator"
 import { bossText, floorIntro, textForArea, textForRoom, type RoomText, type ThemeIdx } from "../../world/roomText";
 import { areaAt, vaultAreas, type AreaDef } from "./MechVerbs";
 import { uiState } from "../ui/uiState";
+import { sideStoryCard, type SideCard } from "../ui/storyCard";
 import {
   NarrationQueue, roomKind, shouldNarrateRoom, silentHoldMs, voiceCapMs,
   type NarrationItem, type NarrationKind,
@@ -53,7 +56,7 @@ const HEADING_COLOR: Record<NarrationKind, string> = {
 
 interface Shown {
   item: NarrationItem;
-  box: Phaser.GameObjects.Container;
+  box: Phaser.GameObjects.Container | SideCard;
   age: number;
   spoke: boolean;
   /** Time the voice finished (or -1 while it is still going). */
@@ -267,8 +270,16 @@ export class NarratorController {
     uiState.setRect("narration", null);
   }
 
-  private build(item: NarrationItem): Phaser.GameObjects.Container {
+  private build(item: NarrationItem): Phaser.GameObjects.Container | SideCard {
     const scene = this.ctx.scene;
+    if (isTouchDevice()) {
+      const special = item.kind !== "room";
+      const side = sideStoryCard(scene.game.canvas, {
+        heading: special ? HEADING[item.kind] : undefined, headingColor: HEADING_COLOR[item.kind],
+        title: item.title, text: item.text, special,
+      }, () => { if (!this.ctx.modalOpen && !uiState.isBlocking()) this.replay(); });
+      if (side) return side;
+    }
     const W = scene.scale.width;
     const H = scene.scale.height;
     // On a touch screen the right margin belongs to the action pad: the card takes the left margin instead.

@@ -343,6 +343,106 @@ body {
   }
 }
 
+/* Beside the game on a wide phone: the attack stick fills the right bar, the narrator's card sits in the left one.
+   Both are made by the game (SideAttack.ts, storyCard.ts); `--stick` and `--bar` are set there. */
+.dc-side-attack {
+  position: fixed;
+  z-index: 15;
+  top: calc(max(8px, var(--st)) + 44px); /* clear of the fullscreen button */
+  bottom: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dc-side-attack[hidden] {
+  display: none;
+}
+.dc-side-stick {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - var(--stick) / 2 - max(14px, var(--sb)));
+  width: var(--stick);
+  height: var(--stick);
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 50%;
+  border: 4px solid #d8382c;
+  background: radial-gradient(circle, rgba(110, 28, 28, 0.75) 0 46%, rgba(40, 18, 26, 0.55) 47% 100%);
+  color: #f4f0f8;
+  font: bold 13px monospace;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+.dc-side-stick img {
+  width: 40%;
+  height: 40%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.dc-side-attack.down .dc-side-stick {
+  border-color: #ffd166;
+  background: radial-gradient(circle, #d8382c 0 46%, rgba(150, 40, 34, 0.7) 47% 100%);
+  transform: translate(-50%, -50%) scale(0.95);
+}
+.dc-side-card {
+  --card-l: max(6px, calc(env(safe-area-inset-left, 0px) - 10px));
+  position: fixed;
+  z-index: 14;
+  left: var(--card-l);
+  top: calc(50% - 30px); /* a little high: the hit points at the bottom left of the game stay in view */
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  width: max(138px, calc(var(--bar) - var(--card-l) - 4px));
+  max-height: calc(100% - 76px);
+  overflow: hidden;
+  padding: 8px;
+  background: #e6d3a3;
+  border: 3px solid #6b4f1d;
+  color: #2b1d0e;
+  font: clamp(11px, 3.2vh, 14px) / 1.3 monospace;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.dc-side-card.special {
+  border: 4px solid #d4a017;
+}
+.dc-side-card p {
+  margin: 0 0 6px;
+}
+.dc-side-card p:last-child {
+  margin-bottom: 0;
+}
+.dc-side-card .heading {
+  font-size: 0.8em;
+  font-weight: bold;
+  text-align: center;
+}
+.dc-side-card .title {
+  color: #5a2d0c;
+  font-weight: bold;
+  text-align: center;
+}
+.dc-side-card .foot {
+  color: #6b4f1d;
+  font-size: 0.75em;
+  text-align: center;
+}
+body.dc-covered .dc-side-card {
+  visibility: hidden;
+}
+
 /* Text pages (privacy, support). Compact mode stops the document scrolling for the game's sake, so these scroll
    inside their own full-screen box. */
 .doc-page {
