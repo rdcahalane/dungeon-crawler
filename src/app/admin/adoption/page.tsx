@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/adminGate";
 import { loadAdoption } from "@/lib/adoptionData";
 import type { Adoption } from "@/lib/adoption";
+import { loadReviews } from "@/lib/storeReviewsDb";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Adoption", robots: { index: false, follow: false } };
@@ -59,7 +60,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default async function AdoptionPage() {
   if (!(await requireAdmin())) notFound();
-  const d: Adoption = await loadAdoption();
+  const [d, rv]: [Adoption, Awaited<ReturnType<typeof loadReviews>>] = await Promise.all([loadAdoption(), loadReviews()]);
   const delta = d.newLast14 - d.newPrior14;
   return (
     <main style={{ maxWidth: 800, margin: "0 auto", padding: "24px 16px", color: "var(--foreground)" }}>
@@ -86,6 +87,27 @@ export default async function AdoptionPage() {
       </Section>
       <Section title="Deepest floor reached, players">
         <Bars values={d.floorDistribution.map((f) => f.players)} labels={d.floorDistribution.map((f) => f.label)} />
+      </Section>
+
+      <Section title="Google Play reviews">
+        <p className="arcade-text" style={{ color: "var(--grey)", fontSize: 10, lineHeight: 1.7 }}>
+          {rv.connected ? `${rv.reviews.length} kept.` : "Not connected: the server has no Play service account key."}
+          {rv.checkedAt ? ` Last checked ${rv.checkedAt.slice(0, 16).replace("T", " ")} UTC; checked every 6 hours, and a new review emails the admins.` : " First check runs a minute after each deploy."}
+          {rv.errors.map((e) => ` Couldn't check ${e}.`).join("")}
+        </p>
+        {rv.reviews.length === 0 ? (
+          <p className="arcade-text" style={{ color: "var(--silver)", fontSize: 11 }}>No reviews yet.</p>
+        ) : rv.reviews.map((r) => (
+          <div key={r.id} style={{ background: "var(--dusk)", border: "2px solid var(--slate)", padding: 10, marginTop: 8 }}>
+            <div style={{ color: "var(--gold)" }}>{"★".repeat(r.rating) + "☆".repeat(5 - r.rating)}
+              <span className="arcade-text" style={{ color: "var(--grey)", fontSize: 10, marginLeft: 8 }}>
+                {r.author || "Reviewer"}{r.version ? ` · v${r.version}` : ""} · {(r.at ?? r.firstSeen).slice(0, 10)}
+              </span>
+            </div>
+            <div style={{ color: "var(--cream)", marginTop: 4 }}>{r.body || "(rating only)"}</div>
+            {r.reply && <div className="arcade-text" style={{ color: "var(--silver)", fontSize: 10, marginTop: 4 }}>Our reply: {r.reply.body}</div>}
+          </div>
+        ))}
       </Section>
 
       <p className="arcade-text" style={{ color: "var(--grey)", fontSize: 10, marginTop: 28, lineHeight: 1.7 }}>

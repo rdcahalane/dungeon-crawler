@@ -41,3 +41,19 @@ model SaveGame {
   @@unique([userId, slot])
   @@index([userId])
 }
+
+// ---------------------------------------------------------------------------
+// Google Play reviews, kept because the Play API only returns the last 7 days
+// (src/lib/storeReviewsDb.ts creates the table if it is missing). id is
+// "android:<reviewId>", or "__status" for the last poll's result.
+// ---------------------------------------------------------------------------
+
+model StoreReview {
+  id        String   @id
+  platform  String
+  data      Json
+  firstSeen DateTime @default(now()) @map("first_seen")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("store_review")
+}
