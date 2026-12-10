@@ -164,6 +164,12 @@ Build releases from a clean worktree at a pushed commit (`git worktree add`, `cp
 
 ## App Store status (2026-11-29)
 
+**2026-12-10: submitted for App Review** at Ryan's word ("submit dungeon crawler to the app store"). App Privacy
+(Data Not Collected) published first, which was the only blocker; version 1.4 build 12, review submission
+d079e4c9-ff1a-40ae-9457-d1e5950f8827, state WAITING_FOR_REVIEW. Release type is manual: once Apple approves, someone
+presses Release in App Store Connect (or PATCH the version's release request). EU trader status is still not given, so
+the 27 EU storefronts will not carry it until it is.
+
 App Store Connect app id `6840803629`, SKU `dungeon-crawler-ios-1`, in the DrawWise LLC account. Version 1.4 is
 **Prepare for Submission and has not been submitted**. Filled in: subtitle, categories, description, keywords,
 promotional text, the three links, copyright "2026 DrawWise LLC", content rights (no third-party content), age rating
