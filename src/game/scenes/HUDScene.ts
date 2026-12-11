@@ -488,7 +488,7 @@ export class HUDScene extends Phaser.Scene {
       globalThis.document?.body.classList.toggle("dc-covered", !s.visible);
     }
     this.pad?.update();
-    this.stickView?.update(uiState.isBlocking() ? null : uiState.stick);
+    this.stickView?.update(uiState.isBlocking() ? null : uiState.stick, isTouchDevice() && !uiState.isBlocking());
     if (this.last) this.orb.update(this.last.hp, this.last.maxHp, now);
     // The game's own dialogs (riddles, offerings, boons, shrines, the rest choice) draw in the game scene, under this one:
     // fade the HUD while one is open so its panels and message log do not cover the dialog.

@@ -12,9 +12,17 @@ export class StickView {
     this.g = scene.add.graphics().setDepth(60);
   }
 
-  update(at: Spot | null): void {
+  /** `rest`: show a faint ring at the bottom left where a thumb can go, while no stick is up. */
+  update(at: Spot | null, rest = false): void {
     this.g.clear();
-    if (!at) return;
+    if (!at) {
+      if (rest) {
+        const x = STICK.radius + 24, y = SCREEN_H - STICK.radius - 24;
+        this.g.lineStyle(2, UI.silver, 0.22).strokeCircle(x, y, STICK.radius);
+        this.g.fillStyle(UI.silver, 0.12).fillCircle(x, y, KNOB);
+      }
+      return;
+    }
     // A thumb beside the game is drawn at the nearest edge, where it can be seen.
     const dx = Phaser.Math.Clamp(at.x, STICK.radius, SCREEN_W - STICK.radius) - at.x;
     const dy = Phaser.Math.Clamp(at.y, STICK.radius, SCREEN_H - STICK.radius) - at.y;
