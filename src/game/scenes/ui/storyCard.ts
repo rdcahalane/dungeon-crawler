@@ -64,6 +64,14 @@ export function sideStoryCard(canvas: HTMLCanvasElement, t: StoryCardText, onTap
   window.addEventListener("resize", place);
   return {
     setAlpha: (a) => { el.style.opacity = String(a); },
-    destroy: () => { window.removeEventListener("resize", place); el.remove(); },
+    // A finger may still be on the card (the tap that hides it): a touch that began on an element is told of its end
+    // through that element, so taking it off the page now would leave the game never hearing the finger lift and the
+    // thumb stick stuck on. Hide it first and let it go a moment later.
+    destroy: () => {
+      window.removeEventListener("resize", place);
+      el.style.pointerEvents = "none";
+      el.style.opacity = "0";
+      setTimeout(() => el.remove(), 600);
+    },
   };
 }
