@@ -21,6 +21,7 @@ import { bossText, floorIntro, textForArea, textForRoom, type RoomText, type The
 import { areaAt, vaultAreas, type AreaDef } from "./MechVerbs";
 import { uiState } from "../ui/uiState";
 import { sideStoryCard, type SideCard } from "../ui/storyCard";
+import { storyTextShown } from "../../audio/storyText";
 import {
   NarrationQueue, roomKind, shouldNarrateRoom, silentHoldMs, voiceCapMs,
   type NarrationItem, type NarrationKind,
@@ -109,7 +110,7 @@ export class NarratorController {
     window.addEventListener("keydown", this.onKey);
     this.onTap = (p) => {
       const r = this.cardRect;
-      if (!r || !this.shown || !isTouchDevice() || this.ctx.modalOpen || uiState.isBlocking()) return;
+      if (!r || !this.shown || !storyTextShown() || !isTouchDevice() || this.ctx.modalOpen || uiState.isBlocking()) return;
       if (p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h) this.replay();
     };
     ctx.scene.input.on("pointerdown", this.onTap);
@@ -259,6 +260,7 @@ export class NarratorController {
       this.clearBox();
       return;
     }
+    if (!storyTextShown()) { s.box.setAlpha(0); this.cardRect = undefined; uiState.setRect("narration", null); return; }
     const a = s.age < FADE_IN_MS ? s.age / FADE_IN_MS : s.age < outAt ? 1 : 1 - (s.age - outAt) / FADE_OUT_MS;
     s.box.setAlpha(Math.max(0, Math.min(1, a)) * 0.95);
   }
@@ -272,6 +274,8 @@ export class NarratorController {
 
   private build(item: NarrationItem): Phaser.GameObjects.Container | SideCard {
     const scene = this.ctx.scene;
+    // The player turned the written card off: the voice still speaks, nothing is drawn.
+    if (!storyTextShown()) return { setAlpha: () => undefined, destroy: () => undefined };
     if (isTouchDevice()) {
       const special = item.kind !== "room";
       const side = sideStoryCard(scene.game.canvas, {

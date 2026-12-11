@@ -398,6 +398,7 @@ body {
   --card-l: max(6px, calc(env(safe-area-inset-left, 0px) - 10px));
   position: fixed;
   z-index: 14;
+  pointer-events: none; /* never eats a thumb: the stick and taps reach the game underneath */
   left: var(--card-l);
   top: calc(50% - 30px); /* a little high: the hit points at the bottom left of the game stay in view */
   transform: translateY(-50%);

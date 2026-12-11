@@ -5,6 +5,7 @@
 import * as Phaser from "phaser";
 import { notifySoundChanged, soundLabels, toggleAllSound, toggleMusic, toggleSfx } from "../../audio/soundSettings";
 import { narrator } from "../../audio/Narrator";
+import { setStoryText, storyTextShown } from "../../audio/storyText";
 import { TAP_HOLD_MS, tapAction, type TouchAction } from "../../touch";
 import { CLOSE_GRACE_MS } from "./uiState";
 import { PanelBase } from "./PanelBase";
@@ -24,7 +25,7 @@ const ROW_H = 40;
 
 export class MenuPanel extends PanelBase {
   constructor(scene: Phaser.Scene, private hooks: MenuHooks) {
-    super(scene, 280, 50, 400, 540, "PAUSED", UI.silver, () => hooks.close());
+    super(scene, 280, 50, 400, 580, "PAUSED", UI.silver, () => hooks.close());
   }
 
   protected build(): void {
@@ -45,6 +46,7 @@ export class MenuPanel extends PanelBase {
     row("SPELLBOOK", h.hasSpellbook, () => h.openSpellbook());
     row("MAP", h.inDungeon, () => h.openMap());
     row(narrator.isAvailable() ? `VOICE ${narrator.enabled ? "ON" : "OFF"}` : "VOICE UNAVAILABLE", narrator.isAvailable(), () => later("voice"));
+    row(`ROOM TEXT: ${storyTextShown() ? "ON" : "OFF"}`, h.inDungeon, () => setStoryText(!storyTextShown()));
     row("HEAR THE LAST TEXT AGAIN", h.inDungeon, () => later("hearAgain"));
     const snd = soundLabels();
     const flip = (t: () => boolean) => () => { t(); notifySoundChanged(); };

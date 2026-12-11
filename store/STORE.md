@@ -199,3 +199,5 @@ group and send it to Beta App Review (Apple takes one build per version at a tim
 TestFlight public link (2026-11-30): https://testflight.apple.com/join/77eUu2qq on group "Family and friends", capped at 25 testers, build 11. Shared with the Ectobox team.
 
 2026-12-11: 1.4 (12) rejected (Guideline 2.1, information needed, not a defect). Reply text in `store/app-review-reply-1.4.md`; waits on a physical-device screen recording.
+
+1.4 build 13 (versionCode 13), 2026-12-11: Ryan's phone showed the room card stuck up and the hero not moving. The card (a page element) no longer takes touches, so the stick and taps reach the game under it; MENU > ROOM TEXT turns the written card off (voice unaffected; saved as `dc-story-text`). Checked in the iOS Simulator (card gone, hero walks); the stuck-hero cause on the phone was not reproduced. Not yet archived or uploaded to TestFlight.

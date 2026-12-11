@@ -42,7 +42,7 @@ export function sideStoryCard(canvas: HTMLCanvasElement, t: StoryCardText, onTap
   if (t.heading) add("heading", t.heading.replace(/^-+\s*|\s*-+$/g, "")).style.color = t.headingColor ?? "";
   if (t.title) add("title", t.title);
   add("body", t.text);
-  add("foot", "tap: hear it again");
+  add("foot", "MENU: ROOM TEXT hides this");
 
   const place = (): void => {
     el.style.setProperty("--bar", `${canvas.getBoundingClientRect().left}px`);
