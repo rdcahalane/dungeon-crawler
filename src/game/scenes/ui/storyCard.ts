@@ -1,6 +1,6 @@
 /**
  * The narrator's room card in the black bar to the left of the game, where a phone has room to spare and the text can
- * be a readable size. A page element: a tap reads it again, while a drag across it still works the joystick.
+ * be a readable size. A page element: a tap hides it and stops the voice.
  */
 import { storyFits } from "./sideBars";
 
@@ -42,7 +42,7 @@ export function sideStoryCard(canvas: HTMLCanvasElement, t: StoryCardText, onTap
   if (t.heading) add("heading", t.heading.replace(/^-+\s*|\s*-+$/g, "")).style.color = t.headingColor ?? "";
   if (t.title) add("title", t.title);
   add("body", t.text);
-  add("foot", "MENU: ROOM TEXT hides this");
+  add("foot", "tap to hide");
 
   const place = (): void => {
     el.style.setProperty("--bar", `${canvas.getBoundingClientRect().left}px`);

@@ -79,7 +79,7 @@ export class NarratorController {
   private scope?: GameEventScope;
   private onKey?: (e: KeyboardEvent) => void;
   private onTap?: (p: Phaser.Input.Pointer) => void;
-  /** Where the card is on screen, while it is up. A tap on it reads it again. */
+  /** Where the card is on screen, while it is up. A tap on it hides it and stops the voice. */
   private cardRect?: { x: number; y: number; w: number; h: number };
   private clock = 0;
 
@@ -111,7 +111,7 @@ export class NarratorController {
     this.onTap = (p) => {
       const r = this.cardRect;
       if (!r || !this.shown || !storyTextShown() || !isTouchDevice() || this.ctx.modalOpen || uiState.isBlocking()) return;
-      if (p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h) this.replay();
+      if (p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h) this.dismiss();
     };
     ctx.scene.input.on("pointerdown", this.onTap);
     // N, J and K flip the sound switches; say which way they went.
@@ -162,6 +162,12 @@ export class NarratorController {
       });
       if (item) this.show(item);
     }
+  }
+
+  /** A tap on the card: hide it and stop the voice. The menu's "hear the last text again" brings it back. */
+  dismiss(): void {
+    this.voice.stop();
+    this.clearBox();
   }
 
   /** Read the last narration again, box and voice (Z). */
@@ -281,7 +287,7 @@ export class NarratorController {
       const side = sideStoryCard(scene.game.canvas, {
         heading: special ? HEADING[item.kind] : undefined, headingColor: HEADING_COLOR[item.kind],
         title: item.title, text: item.text, special,
-      }, () => { if (!this.ctx.modalOpen && !uiState.isBlocking()) this.replay(); });
+      }, () => { if (!this.ctx.modalOpen && !uiState.isBlocking()) this.dismiss(); });
       if (side) return side;
     }
     const W = scene.scale.width;
@@ -306,7 +312,7 @@ export class NarratorController {
       add(scene.add.text(0, 0, item.title, { fontFamily: MONO, fontSize: "15px", color: "#5a2d0c", fontStyle: "bold", wordWrap: { width: inner }, align: "center" }).setOrigin(0.5, 0), 8);
     }
     add(scene.add.text(-inner / 2, 0, item.text, { fontFamily: MONO, fontSize: "13px", color: INK, wordWrap: { width: inner }, lineSpacing: 3 }).setOrigin(0, 0), 8);
-    add(scene.add.text(0, 0, left ? "tap: hear it again" : "V voice   Z again", { fontFamily: MONO, fontSize: "10px", color: "#8a6f3d" }).setOrigin(0.5, 0), 0);
+    add(scene.add.text(0, 0, left ? "tap to hide" : "V voice   Z again", { fontFamily: MONO, fontSize: "10px", color: "#8a6f3d" }).setOrigin(0.5, 0), 0);
 
     const totalH = y + PAD * 2;
     this.cardRect = { x: boxX - BOX_W / 2, y: TOP, w: BOX_W, h: totalH };

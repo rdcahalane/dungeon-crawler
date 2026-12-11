@@ -398,7 +398,7 @@ body {
   --card-l: max(6px, calc(env(safe-area-inset-left, 0px) - 10px));
   position: fixed;
   z-index: 14;
-  pointer-events: none; /* never eats a thumb: the stick and taps reach the game underneath */
+  /* A tap hides it. It sits in the top half, clear of the thumb stick at the bottom left. */
   left: var(--card-l);
   top: 6px; /* held to the top half: the thumb stick and the hit points at the bottom left stay in view */
   transform: none;

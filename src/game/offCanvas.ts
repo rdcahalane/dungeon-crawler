@@ -11,7 +11,7 @@ export function isPageControl(el: unknown): boolean {
   return typeof Element !== "undefined" && el instanceof Element && !!el.closest("a,button,input,textarea,select,label");
 }
 
-/** The room card beside the game, which may lap over its edge: a tap there reads it again and walks nowhere. */
+/** The room card beside the game, which may lap over its edge: a tap there hides it and walks nowhere. */
 export function isSideCard(el: unknown): boolean {
   return typeof Element !== "undefined" && el instanceof Element && !!el.closest(`.${SIDE_CARD_CLASS}`);
 }
