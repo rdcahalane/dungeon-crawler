@@ -400,11 +400,11 @@ body {
   z-index: 14;
   pointer-events: none; /* never eats a thumb: the stick and taps reach the game underneath */
   left: var(--card-l);
-  top: calc(50% - 30px); /* a little high: the hit points at the bottom left of the game stay in view */
-  transform: translateY(-50%);
+  top: 6px; /* held to the top half: the thumb stick and the hit points at the bottom left stay in view */
+  transform: none;
   box-sizing: border-box;
   width: max(138px, calc(var(--bar) - var(--card-l) - 4px));
-  max-height: calc(100% - 76px);
+  max-height: calc(52% - 6px);
   overflow: hidden;
   padding: 8px;
   background: #e6d3a3;

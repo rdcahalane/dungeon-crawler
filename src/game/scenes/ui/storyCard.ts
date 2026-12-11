@@ -9,7 +9,7 @@ export const SIDE_CARD_CLASS = "dc-side-card";
 const TAP_SLOP = 12;
 const TAP_MS = 600;
 /** The longest lines are shrunk to fit a short screen, but never below this many pixels. */
-const MIN_FONT = 9.5;
+const MIN_FONT = 8;
 
 export interface StoryCardText {
   heading?: string;
