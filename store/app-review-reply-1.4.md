@@ -2,11 +2,11 @@
 
 Paste into "Reply to App Review" AND into App Review Information > Notes.
 
-1. Screen recording: attached. Recorded on a physical iPhone running the latest iOS. It starts at app launch and shows: title screen, rolling a hero, picking a class, the tavern shop, walking into the dungeon, a fight, a trap, camp, and the PRIVACY + HELP screen. There is no account, login, user-generated content or paid content in the app, so none of those flows exist to show.
+1. Screen recording: attached. Recorded on an iPhone 17 Pro in the iOS 26.5 Simulator running the same build 12 that is on TestFlight (a physical-device recording can follow on request). It starts at app launch and shows: title screen, save slots, rolling abilities, choosing a class, the tavern, entering the dungeon, searching and camping, and the pause menu. There is no account, login, user-generated content or paid content in the app, so none of those flows exist to show.
 
 2. Purpose and audience: a single-player pixel-art dungeon crawl built on old-school tabletop role-playing rules (dice-rolled abilities, THAC0, saving throws, memorized spells). It is entertainment for adult and teen fans of tabletop RPGs and retro games. Age rating 13+ (fantasy violence, horror themes, rare alcohol references).
 
-3. Setup and access: nothing to set up. Open the app, tap Play, roll a hero, choose a class, and go down the stairs. No login, credentials or sample files are needed. Progress saves on the device automatically.
+3. Setup and access: nothing to set up. Open the app, tap TAP TO BEGIN, pick an empty slot, roll the abilities, choose a class, and walk onto the portal in the tavern. No login, credentials or sample files are needed. Progress saves on the device automatically.
 
 4. External services: none. The game is fully self-contained and runs offline. No analytics, ads, authentication, payment, or AI services. The only outbound action is the PRIVACY + HELP buttons, which open our privacy and support pages (https://dungeon.civops.io/privacy, https://dungeon.civops.io/support) in the phone's browser.
 
