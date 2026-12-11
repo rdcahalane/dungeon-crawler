@@ -197,3 +197,5 @@ group and send it to Beta App Review (Apple takes one build per version at a tim
 4. Try the app on a real phone, give the EU trader declaration, and say when to submit (both app records exist).
 
 TestFlight public link (2026-11-30): https://testflight.apple.com/join/77eUu2qq on group "Family and friends", capped at 25 testers, build 11. Shared with the Ectobox team.
+
+2026-12-11: 1.4 (12) rejected (Guideline 2.1, information needed, not a defect). Reply text in `store/app-review-reply-1.4.md`; waits on a physical-device screen recording.
