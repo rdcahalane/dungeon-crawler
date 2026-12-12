@@ -204,3 +204,6 @@ TestFlight public link (2026-11-30): https://testflight.apple.com/join/77eUu2qq 
 
 ### Build 14 (2026-12-11)
 Uploaded to App Store Connect 17:31 (same export recipe as build 13). Room card: tap to hide and stop the voice; removed after the finger lifts (a stuck thumb stick otherwise); faint resting ring at the bottom left for the thumb. Still open: the freeze that follows the room voice on a phone (not reproduced in the Simulator); left thumb gave no stick in the tavern on a phone (works in the Simulator). The App Review reply for 1.4 still needs the build 14 recording and the build number changed from 13.
+
+## Build 15 (2026-12-11)
+Uploaded 21:18. Adds SAVE GAME to the pause menu and refuses native page pinch zoom (a page zoom cropped the whole screen on Ryan's phone). Build 14 tested: no freeze with sound on or off, left thumb works. Apple reply still unsent; record the review video on build 15.
