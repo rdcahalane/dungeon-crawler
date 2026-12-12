@@ -207,3 +207,5 @@ Uploaded to App Store Connect 17:31 (same export recipe as build 13). Room card:
 
 ## Build 15 (2026-12-11)
 Uploaded 21:18. Adds SAVE GAME to the pause menu and refuses native page pinch zoom (a page zoom cropped the whole screen on Ryan's phone). Build 14 tested: no freeze with sound on or off, left thumb works. Apple reply still unsent; record the review video on build 15.
+
+2026-12-12: Apple approved 1.4 (build 15); released manually via API, state READY_FOR_SALE. Google Play still holds the old 1.4 (7) draft: do not roll it out; upload a current AAB first.
