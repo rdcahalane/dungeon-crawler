@@ -2,7 +2,7 @@
 
 Paste into "Reply to App Review" AND into App Review Information > Notes.
 
-1. Screen recording: attached. Recorded on a physical iPhone running build 15 from TestFlight. It starts at app launch and shows: title screen, save slots, rolling abilities, choosing a class, the tavern, entering the dungeon, searching and camping, and the pause menu. There is no account, login, user-generated content or paid content in the app, so none of those flows exist to show.
+1. Screen recording: attached. Recorded on a physical iPhone running build 15 from TestFlight. It starts at the save-slot screen and shows: the tavern, the shop, the notice board, entering the dungeon, exploring floors, combat, searching and opening chests, the pause menu (with SAVE GAME) and inventory, and it ends when the character dies and the game-over screen appears. There is no account, login, user-generated content or paid content in the app, so none of those flows exist to show.
 
 2. Purpose and audience: a single-player pixel-art dungeon crawl built on old-school tabletop role-playing rules (dice-rolled abilities, THAC0, saving throws, memorized spells). It is entertainment for adult and teen fans of tabletop RPGs and retro games. Age rating 13+ (fantasy violence, horror themes, rare alcohol references).
 
