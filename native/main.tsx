@@ -33,3 +33,7 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+
+// The app has its own pinch zoom for the world. A native page zoom (one thumb in a black bar, one on the floor) crops the
+// whole screen and leaves no way back, so refuse it.
+for (const t of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(t, (e) => e.preventDefault());
