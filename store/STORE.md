@@ -209,3 +209,5 @@ Uploaded to App Store Connect 17:31 (same export recipe as build 13). Room card:
 Uploaded 21:18. Adds SAVE GAME to the pause menu and refuses native page pinch zoom (a page zoom cropped the whole screen on Ryan's phone). Build 14 tested: no freeze with sound on or off, left thumb works. Apple reply still unsent; record the review video on build 15.
 
 2026-12-12: Apple approved 1.4 (build 15); released manually via API, state READY_FOR_SALE. Google Play still holds the old 1.4 (7) draft: do not roll it out; upload a current AAB first.
+
+2026-12-12: Google Play 1.4 (versionCode 15) submitted to production review ("Start full rollout"; managed publishing off, so it goes public on approval). It is the "small" AAB (`~/projects/.dc-builds/1.4/DungeonCrawler-1.4-15-small.aab`, 8.7 MB): narration clips re-encoded to 16 kbps mono 16 kHz so the file fits the browser upload limit; thinner voice than iOS. The full-quality build is `DungeonCrawler-1.4-15.aab` (16 MB); ship it in 1.5 via a manual upload. Build 7 deactivated.
