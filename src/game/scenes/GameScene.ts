@@ -28,6 +28,7 @@ import { PartyController } from "./game/PartyController";
 import { NarratorController } from "./game/NarratorController";
 import { buildHudExtras } from "./game/AdndHud";
 import { dialogOpen } from "./ui/worldHold";
+import { hudLog } from "./ui/messageLog";
 
 interface GameSceneInit {
   floor?: number;
@@ -156,7 +157,9 @@ export class GameScene extends Phaser.Scene {
     const ctx = this.buildContext(dungeon, baseDungeon);
     this.ctx = ctx;
     const offPageHide = onPageHide(() => this.ctx?.floor?.saveOnPageHide());
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { offPageHide(); resume.clear(); this.disposeControllers(); });
+    const onSaveNow = () => { void this.ctx?.floor?.saveNow().then((ok) => hudLog.push(ok ? "Game saved." : "Could not save.")); };
+    window.addEventListener("dc:save-now", onSaveNow);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { offPageHide(); window.removeEventListener("dc:save-now", onSaveNow); resume.clear(); this.disposeControllers(); });
 
     ctx.map.buildTilemap();
     ctx.mech.create();

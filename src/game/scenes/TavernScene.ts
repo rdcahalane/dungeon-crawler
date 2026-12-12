@@ -3,6 +3,7 @@ import { attachZoomView } from "../view/zoomView";
 import { TILE_SIZE, TILE, TAVERN_W, TAVERN_H } from "../constants";
 import { Player, CharCreationData, PlayerStats } from "../entities/Player";
 import { saveGame, saveOnExit } from "../systems/SaveStore";
+import { hudLog } from "./ui/messageLog";
 import { onPageHide } from "../systems/pageHide";
 import { resume } from "../systems/resume";
 import {
@@ -170,8 +171,16 @@ export class TavernScene extends Phaser.Scene {
       resume.write(this.saveSlot, this.playerStats);
       saveOnExit(this.saveSlot, this.playerStats);
     });
+    const onSaveNow = () => {
+      if (!this.playerStats || this._enteringDungeon) return;
+      const ps = this.playerStats;
+      resume.write(this.saveSlot, ps);
+      void saveGame(this.saveSlot, ps).then((r) => hudLog.push(r.ok ? "Game saved." : "Could not save."), () => hudLog.push("Could not save."));
+    };
+    window.addEventListener("dc:save-now", onSaveNow);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offPageHide();
+      window.removeEventListener("dc:save-now", onSaveNow);
       resume.clear();
       uiState.externalModal = false;
       if (this.onTap) this.input.off("pointerdown", this.onTap);

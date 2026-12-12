@@ -553,6 +553,19 @@ export class FloorController {
     saveOnExit(this.ctx.saveSlot, stats);
   }
 
+  /** The menu's SAVE GAME: keep the floor, the spot and the character now, and say whether it took. */
+  async saveNow(): Promise<boolean> {
+    if (this._descending || this._recalling || this._deathEmitted) return false;
+    this.saveCurrentFloor();
+    const stats = this._buildPersistedStats(this.ctx.currentFloor);
+    resume.write(this.ctx.saveSlot, stats, {
+      floor: this.ctx.currentFloor,
+      tx: Math.floor(this.ctx.player.x / TILE_SIZE),
+      ty: Math.floor(this.ctx.player.y / TILE_SIZE),
+    });
+    try { return (await saveGame(this.ctx.saveSlot, stats)).ok; } catch { return false; }
+  }
+
   private _buildPersistedStats(targetFloor: number): PlayerStats {
     const ps = this.ctx.player.getSerializable();
     ps.floor = targetFloor;

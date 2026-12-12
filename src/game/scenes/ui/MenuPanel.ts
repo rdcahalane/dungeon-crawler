@@ -41,6 +41,7 @@ export class MenuPanel extends PanelBase {
     const later = (a: TouchAction): void => { window.setTimeout(() => tapAction(a), CLOSE_GRACE_MS + TAP_HOLD_MS); };
 
     row("RESUME", true, () => undefined);
+    row("SAVE GAME", true, () => { window.dispatchEvent(new Event("dc:save-now")); });
     row("HOW TO PLAY", true, () => h.openHelp());
     row("INVENTORY", true, () => h.openInventory());
     row("SPELLBOOK", h.hasSpellbook, () => h.openSpellbook());
